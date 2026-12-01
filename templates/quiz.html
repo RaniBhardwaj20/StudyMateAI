@@ -1,0 +1,241 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Quiz | StudyMate AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="quiz-page">
+
+    <div class="quiz-container">
+
+        <header class="quiz-header">
+            <div>
+                <h1>📝 Test Your Knowledge</h1>
+                <p>Create a quiz from your uploaded study material.</p>
+            </div>
+
+            {% if not (result is defined and result) %}
+                <a
+                    href="{{ session.get('feature_return_url') or url_for('dashboard') }}"
+                    class="back-button">
+
+                    ← Back
+
+                </a>
+            {% endif %}
+
+        </header>
+
+        {% include '_flash_messages.html' %}
+
+        
+        {% if result is defined and result %}
+
+            <!-- QUIZ RESULT -->
+
+            <main class="quiz-setup-card">
+
+                <div class="quiz-result-heading">
+                    <h2>Quiz Completed!</h2>
+                    <h1>{{ score }} / {{ questions|length }}</h1>
+                    <p>Your quiz score has been saved.</p>
+                </div>
+
+                <hr>
+
+                <h2>Review Your Answers</h2>
+
+                {% for question in questions %}
+
+                    {% set question_index = loop.index0 %}
+                    {% set selected = selected_answers[question_index] %}
+
+                    <div class="quiz-question">
+
+                        <h3>{{ loop.index }}. {{ question.question }}</h3>
+
+                        {% if selected == question.answer %}
+                            <p class="quiz-answer-correct">
+                                ✅ Your Answer: {{ question.options[selected] }} — Correct
+                            </p>
+                        {% else %}
+                            <p class="quiz-answer-wrong">
+                                ❌ Your Answer:
+                                {% if selected is not none %}
+                                    {{ question.options[selected] }}
+                                {% else %}
+                                    Not Answered
+                                {% endif %}
+                            </p>
+
+                            <p class="quiz-correct-answer">
+                                ✅ Correct Answer: {{ question.options[question.answer] }}
+                            </p>
+                        {% endif %}
+
+                        <p class="quiz-explanation">
+                            <strong>Explanation:</strong>
+                            {{ question.explanation }}
+                        </p>
+
+                    </div>
+
+                    <hr>
+
+                {% endfor %}
+
+                <a href="{{ url_for('quiz') }}" class="generate-quiz-button">
+                    Generate Another Quiz
+                </a>
+
+            </main>
+
+        {% elif questions is defined %}
+
+            <!-- QUIZ QUESTIONS -->
+
+            <main class="quiz-setup-card">
+
+                <div class="quiz-title-row">
+                    <h2>Your Quiz</h2>
+
+                    <div class="quiz-navigation">
+                        <a href="{{ url_for('quiz') }}" class="back-button">
+                            ← Back to Quiz Settings
+                        </a>
+                    </div>
+                </div>
+
+                <div class="quiz-info">
+
+                    <div class="quiz-info-item">
+                        <span>Study Material</span>
+                        <strong>📄 {{ current_pdf }}</strong>
+                    </div>
+
+                    <div class="quiz-info-item">
+                        <span>Difficulty Level</span>
+                        <strong>{{ difficulty|capitalize }}</strong>
+                    </div>
+
+                </div>
+
+                <form method="POST">
+
+                    <input type="hidden" name="action" value="submit">
+
+                    {% for question in questions %}
+
+                        {% set question_index = loop.index0 %}
+
+                        <div class="quiz-question">
+
+                            <h3>{{ loop.index }}. {{ question.question }}</h3>
+
+                            <div class="quiz-options">
+
+                                {% for option in question.options %}
+
+                                    <label class="quiz-option">
+
+                                        <input
+                                            type="radio"
+                                            name="answer_{{ question_index }}"
+                                            value="{{ loop.index0 }}"
+                                            required
+                                        >
+
+                                        <span>{{ option }}</span>
+
+                                    </label>
+
+                                {% endfor %}
+
+                            </div>
+
+                        </div>
+
+                        <hr>
+
+                    {% endfor %}
+
+                    <button type="submit" class="generate-quiz-button">
+                        Submit Answers
+                    </button>
+
+                </form>
+
+            </main>
+
+
+        {% else %}
+
+            <!-- QUIZ SETUP -->
+
+            <main class="quiz-setup-card">
+
+                <div class="quiz-card-heading">
+                    <h2>Quiz Settings</h2>
+                    <p>Customize your quiz before getting started.</p>
+                </div>
+
+                <div class="selected-material">
+                    <span>📄</span>
+
+                    <div>
+                        <h3>Selected Study Material</h3>
+                        <p>{{ current_pdf }}</p>
+                    </div>
+                </div>
+
+                <form id="quizSetupForm" method="POST">
+
+                    <div class="form-group">
+
+                        <label for="num_questions">Number of Questions</label>
+
+                        <select id="num_questions" name="num_questions" required>
+                            <option value="5">5 Questions</option>
+                            <option value="10" selected>10 Questions</option>
+                            <option value="15">15 Questions</option>
+                            <option value="20">20 Questions</option>
+                        </select>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="difficulty">Difficulty Level</label>
+
+                        <select id="difficulty" name="difficulty" required>
+                            <option value="easy">Easy</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="hard">Hard</option>
+                        </select>
+
+                    </div>
+
+                    <button type="submit" class="generate-quiz-button">
+                        Generate Quiz →
+                    </button>
+
+                </form>
+
+            </main>
+
+        {% endif %}
+
+
+        <p class="quiz-footer">
+            StudyMate AI generates questions using your uploaded study material.
+        </p>
+
+    </div>
+<script src="{{ url_for('static', filename='flash_messages.js') }}"></script>
+</body>
+</html>

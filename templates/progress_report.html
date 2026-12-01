@@ -1,0 +1,612 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Detailed Progress Report - StudyMate AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .report-page {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 30px 25px 50px;
+        }
+
+        /* HEADER */
+
+        .report-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .report-header h1 {
+            font-size: 27px;
+            margin-bottom: 6px;
+        }
+
+        .report-header p {
+            color: #777;
+            font-size: 14px;
+        }
+
+        /* TITLE AND BACK BUTTON */
+
+        .report-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .report-title-row h2 {
+            font-size: 23px;
+            margin: 0;
+        }
+
+        .back-progress-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 17px;
+            border-radius: 8px;
+            background: #123b78;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: 0.2s ease;
+        }
+
+        .back-progress-button:hover {
+            background: #0d2e60;
+            transform: translateY(-1px);
+        }
+
+        /* PDF INFORMATION */
+
+        .report-material-name {
+            background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 22px;
+        }
+
+        .report-material-name h3 {
+            font-size: 19px;
+            margin: 0 0 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .report-material-name p {
+            color: #777;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        /* REPORT SECTIONS */
+
+        .report-section {
+            background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 12px;
+            padding: 23px;
+            margin-bottom: 22px;
+        }
+
+        .report-section h3 {
+            font-size: 18px;
+            margin: 0 0 18px;
+            color: #123b78;
+        }
+
+        /* FOUR STUDY FEATURE CARDS */
+
+        .report-study-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .report-study-card {
+            min-width: 0;
+            padding: 18px;
+            border: 1px solid #e1e9ef;
+            border-radius: 11px;
+            background: #f8fafc;
+        }
+
+        .report-study-card h4 {
+            margin: 0 0 9px;
+            color: #123b78;
+            font-size: 16px;
+        }
+
+        .report-study-card p {
+            margin: 0 0 15px;
+            color: #718096;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .report-study-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 14px;
+            border: none;
+            border-radius: 8px;
+            background: #123b78;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.2s ease;
+        }
+
+        .report-study-button:hover {
+            background: #0d2e60;
+        }
+
+        .report-status {
+            display: inline-block;
+            margin-bottom: 12px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #e8f5ed;
+            color: #267343;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .report-status.pending {
+            background: #fff3df;
+            color: #996515;
+        }
+
+        /* QUIZ PERFORMANCE */
+
+        .report-quiz-summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .report-quiz-stat {
+            padding: 18px;
+            border-radius: 10px;
+            background: #f2f8fc;
+        }
+
+        .report-quiz-stat span {
+            display: block;
+            color: #718096;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .report-quiz-stat strong {
+            color: #123b78;
+            font-size: 23px;
+        }
+
+        /* QUIZ HISTORY */
+
+        .report-history-wrapper {
+            overflow-x: auto;
+        }
+
+        .report-history-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 480px;
+        }
+
+        .report-history-table th,
+        .report-history-table td {
+            padding: 13px 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+
+        .report-history-table th {
+            color: #123b78;
+            font-weight: 600;
+            background: #f2f6fa;
+        }
+
+        .report-empty-history {
+            color: #777;
+            font-size: 14px;
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 650px) {
+
+            .report-page {
+                padding: 20px 15px 35px;
+            }
+
+            .report-title-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .report-title-row h2 {
+                font-size: 21px;
+            }
+
+            .report-study-grid,
+            .report-quiz-summary {
+                grid-template-columns: 1fr;
+            }
+
+            .report-section {
+                padding: 17px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body class="dashboard-page">
+
+    <div class="report-page">
+
+        <!-- HEADER -->
+
+        <div class="report-header">
+
+            <h1>🎓 StudyMate AI</h1>
+
+            <p>Your personal learning progress report</p>
+
+        </div>
+
+
+        <!-- PAGE TITLE -->
+
+        <div class="report-title-row">
+
+            <h2>📊 Detailed Progress Report</h2>
+
+            <a href="{{ back_url }}"
+                class="back-progress-button">
+                ← Back
+            </a>
+
+        </div>
+
+
+        <!-- SELECTED PDF -->
+
+        <div class="report-material-name">
+
+            <h3>📄 {{ material.material_name }}</h3>
+
+            <p>
+                Uploaded on:
+                {{ material.uploaded_at.strftime('%d %b %Y') if material.uploaded_at else 'Not available' }}
+            </p>
+
+        </div>
+
+
+        <!-- ALL FOUR STUDY FEATURES -->
+
+        <div class="report-section">
+
+            <h3>📚 Study Material Progress</h3>
+
+            <div class="report-study-grid">
+
+                <!-- AI SUMMARY -->
+
+                <div class="report-study-card">
+
+                    <h4>📄 AI Summary</h4>
+
+                    {% if material.summary_completed %}
+
+                        <span class="report-status">
+                            ✓ Completed
+                        </span>
+
+                        <p>
+                            Your AI-generated summary is ready.
+                            Open it whenever you want to revise.
+                        </p>
+
+                    {% else %}
+
+                        <span class="report-status pending">
+                            Pending
+                        </span>
+
+                        <p>
+                            You haven't generated the summary
+                            for this PDF yet.
+                        </p>
+
+                    {% endif %}
+
+                    <form
+                        action="{{ url_for(
+                            'open_progress_material',
+                            material_id=material.material_id,
+                            feature='summary'
+                        ) }}"
+                        method="POST">
+
+                        <button type="submit" class="report-study-button">
+                            Open AI Summary →
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- IMPORTANT QUESTIONS -->
+
+                <div class="report-study-card">
+
+                    <h4>❓ Important Questions</h4>
+
+                    {% if material.questions_completed %}
+
+                        <span class="report-status">
+                            ✓ Completed
+                        </span>
+
+                        <p>
+                            Your important questions are ready
+                            for revision.
+                        </p>
+
+                    {% else %}
+
+                        <span class="report-status pending">
+                            Pending
+                        </span>
+
+                        <p>
+                            You haven't generated important
+                            questions for this PDF yet.
+                        </p>
+
+                    {% endif %}
+
+                    <form
+                        action="{{ url_for(
+                            'open_progress_material',
+                            material_id=material.material_id,
+                            feature='questions'
+                        ) }}"
+                        method="POST">
+
+                        <button type="submit" class="report-study-button">
+                            Open Important Questions →
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- AI TUTOR -->
+
+                <div class="report-study-card">
+
+                    <h4>🤖 AI Tutor</h4>
+
+                    {% if material.tutor_activity > 0 %}
+
+                        <span class="report-status">
+                            {{ material.tutor_activity }} Questions Asked
+                        </span>
+
+                        <p>
+                            Revisit your saved AI Tutor conversation
+                            for this study material.
+                        </p>
+
+                    {% else %}
+
+                        <span class="report-status pending">
+                            No Activity Yet
+                        </span>
+
+                        <p>
+                            Start asking questions about this
+                            study material.
+                        </p>
+
+                    {% endif %}
+
+                    <form
+                        action="{{ url_for(
+                            'open_progress_material',
+                            material_id=material.material_id,
+                            feature='tutor'
+                        ) }}"
+                        method="POST">
+
+                        <button type="submit" class="report-study-button">
+                            Open AI Tutor →
+                        </button>
+
+                    </form>
+
+                </div>
+
+
+                <!-- QUIZ -->
+
+                <div class="report-study-card">
+
+                    <h4>📝 Quiz</h4>
+
+                    {% if material.quiz_attempts > 0 %}
+
+                        <span class="report-status">
+                            {{ material.quiz_attempts }} Attempts
+                        </span>
+
+                        <p>
+                            Continue practising with a new quiz
+                            based on this study material.
+                        </p>
+
+                    {% else %}
+
+                        <span class="report-status pending">
+                            Not Attempted
+                        </span>
+
+                        <p>
+                            You haven't attempted a quiz for
+                            this study material yet.
+                        </p>
+
+                    {% endif %}
+
+                    <form
+                        action="{{ url_for(
+                            'open_progress_material',
+                            material_id=material.material_id,
+                            feature='quiz'
+                        ) }}"
+                        method="POST">
+
+                        <button type="submit" class="report-study-button">
+                            Open Quiz →
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- QUIZ PERFORMANCE -->
+
+        <div class="report-section">
+
+            <h3>📊 Quiz Performance</h3>
+
+            <div class="report-quiz-summary">
+
+                <div class="report-quiz-stat">
+
+                    <span>Total Quiz Attempts</span>
+
+                    <strong>{{ material.quiz_attempts }}</strong>
+
+                </div>
+
+
+                <div class="report-quiz-stat">
+
+                    <span>Average Quiz Score</span>
+
+                    <strong>
+                        {{ "%.1f"|format(material.average_quiz_score) }}%
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- QUIZ HISTORY -->
+
+            <h3 id="quiz-history">📋 Quiz Attempt History</h3>
+
+            {% if quiz_history %}
+
+                <div class="report-history-wrapper">
+
+                    <table class="report-history-table">
+
+                        <thead>
+
+                            <tr>
+                                <th>Attempt</th>
+                                <th>Score</th>
+                                <th>Total Questions</th>
+                                <th>Percentage</th>
+                                <th>Date</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for attempt in quiz_history %}
+
+                                <tr>
+
+                                    <td>{{ loop.index }}</td>
+
+                                    <td>{{ attempt.score }}</td>
+
+                                    <td>{{ attempt.total_questions }}</td>
+
+                                    <td>
+                                        {% if attempt.total_questions %}
+                                            {{ "%.1f"|format(
+                                                (attempt.score / attempt.total_questions) * 100
+                                            ) }}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {{ attempt.attempted_at.strftime('%d %b %Y, %I:%M %p') if attempt.attempted_at else 'Not available' }}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <p class="report-empty-history">
+                    No quiz attempts recorded for this PDF yet.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

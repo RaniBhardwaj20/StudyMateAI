@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Progress - StudyMate AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        /* TWO-COLUMN PDF LAYOUT */
+
+        .progress-materials-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+            align-items: stretch;
+        }
+
+        /* PDF CARD */
+
+        .progress-material-card {
+            min-width: 0;
+            margin-bottom: 0;
+            padding: 21px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .progress-material-heading {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .progress-material-heading .recent-icon {
+            flex-shrink: 0;
+        }
+
+        .progress-material-heading h2 {
+            margin: 0;
+            color: #123b78;
+            font-size: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        .progress-material-heading p {
+            margin: 6px 0 0;
+            color: #718096;
+            font-size: 13px;
+        }
+
+        /* COMPACT PROGRESS INFORMATION */
+
+        .progress-dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 11px;
+        }
+
+        .progress-dashboard-grid .progress-item {
+            min-width: 0;
+            padding: 13px 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .progress-dashboard-grid .progress-item-icon {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 19px;
+        }
+
+        .progress-dashboard-grid .progress-item strong {
+            display: block;
+            font-size: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        .progress-dashboard-grid .progress-item span:last-child {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+        }
+
+        /* QUIZ PERFORMANCE */
+
+        .quiz-progress-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 13px 15px;
+            border-radius: 10px;
+            background: #f2f8fc;
+        }
+
+        .quiz-progress-details span {
+            color: #40566b;
+            font-size: 14px;
+        }
+
+        .quiz-progress-details strong {
+            color: #123b78;
+            font-size: 17px;
+        }
+
+        /* DETAILED REPORT BUTTON */
+
+        .progress-report-action {
+            margin-top: 17px;
+        }
+
+        .progress-report-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 11px 15px;
+            border: none;
+            border-radius: 9px;
+            background: #123b78;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .progress-report-button:hover {
+            background: #0d2e60;
+            transform: translateY(-1px);
+        }
+
+        /* EMPTY STATE */
+
+        .progress-empty-state {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .progress-empty-state h2 {
+            color: #123b78;
+        }
+
+        /* TABLET AND MOBILE */
+
+        @media (max-width: 850px) {
+
+            .progress-materials-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .progress-material-card {
+                padding: 17px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body class="dashboard-page my-progress-page">
+
+<div class="dashboard-container">
+
+    <!-- HEADER -->
+
+    <div class="progress-page-header">
+
+        <div class="progress-page-brand">
+
+            <div class="dashboard-logo">🎓</div>
+
+            <div class="dashboard-brand-text">
+                <h1>StudyMate AI</h1>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- PAGE INTRO -->
+
+    <div class="dashboard-intro">
+
+        <div class="progress-page-title">
+
+            <h2>My Progress 📊</h2>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="feature-button progress-dashboard-button">
+                ← Back to Dashboard
+            </a>
+
+        </div>
+
+        <p>
+            Track your learning activities and quiz performance.
+        </p>
+
+    </div>
+
+
+    <!-- MATERIAL PROGRESS -->
+
+    {% if materials %}
+
+    <div class="progress-materials-grid">
+
+        {% for material in materials %}
+
+        <div class="recent-activity-card progress-dashboard-card progress-material-card">
+
+            <!-- PDF HEADING -->
+
+            <div class="progress-material-heading">
+
+                <div class="recent-icon">📄</div>
+
+                <div>
+
+                    <h2>{{ material.material_name }}</h2>
+
+                    <p>
+                        Uploaded:
+                        {{ material.uploaded_at.strftime('%d %b %Y') if material.uploaded_at else 'Not available' }}
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- PROGRESS INFORMATION -->
+
+            <div class="progress-dashboard-grid">
+
+                <div class="progress-item">
+
+                    <span class="progress-item-icon">📄</span>
+
+                    <strong>
+                        {{ "Completed" if material.summary_completed else "Pending" }}
+                    </strong>
+
+                    <span>AI Summary</span>
+
+                </div>
+
+
+                <div class="progress-item">
+
+                    <span class="progress-item-icon">❓</span>
+
+                    <strong>
+                        {{ "Completed" if material.questions_completed else "Pending" }}
+                    </strong>
+
+                    <span>Important Questions</span>
+
+                </div>
+
+
+                <div class="progress-item">
+
+                    <span class="progress-item-icon">🤖</span>
+
+                    <strong>{{ material.tutor_activity }}</strong>
+
+                    <span>Tutor Questions</span>
+
+                </div>
+
+
+                <div class="progress-item">
+
+                    <span class="progress-item-icon">📝</span>
+
+                    <strong>{{ material.quiz_attempts }}</strong>
+
+                    <span>Quiz Attempts</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- AVERAGE QUIZ SCORE -->
+
+            <div class="quiz-progress-details">
+
+                <span>Average Quiz Score</span>
+
+                <strong>
+                    {{ "%.1f"|format(material.average_quiz_score) }}%
+                </strong>
+
+            </div>
+
+
+            <!-- VIEW DETAILED REPORT -->
+
+            <div class="progress-report-action">
+
+                <a href="{{ url_for(
+                    'progress_report',
+                    material_id=material.material_id
+                ) }}"
+                   class="progress-report-button">
+
+                    View Detailed Report →
+
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    {% else %}
+
+    <!-- NO MATERIALS -->
+
+    <div class="recent-activity-card progress-empty-state">
+
+        <div class="recent-icon">📚</div>
+
+        <h2>No Study Materials Yet</h2>
+
+        <p>
+            Upload a PDF to start tracking your learning progress.
+        </p>
+
+        <a href="{{ url_for('dashboard') }}"
+           class="feature-button">
+            Go to Dashboard →
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

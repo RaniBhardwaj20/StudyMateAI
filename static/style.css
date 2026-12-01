@@ -8,11 +8,9 @@
     padding: 0;
 }
 
-
 body {
     font-family: Arial, Helvetica, sans-serif;
 }
-
 
 
 /* =================================================
@@ -28,7 +26,6 @@ body {
         radial-gradient(circle at 100% 0%, rgba(139, 92, 246, 0.13), transparent 25%),
         #f6f9fd;
     color: #183b6b;
-    font-family: Arial, Helvetica, sans-serif;
 }
 
 .dashboard-container {
@@ -37,6 +34,7 @@ body {
     margin: 0 auto;
     padding: 32px 0 55px;
 }
+
 
 /* =================================================
    HEADER
@@ -96,6 +94,7 @@ body {
 .dashboard-brand-text p::first-letter {
     color: #2457a6;
 }
+
 
 /* =================================================
    THREE DOT MENU
@@ -157,6 +156,7 @@ body {
     color: #174b8f;
 }
 
+
 /* =================================================
    DASHBOARD INTRO
 ================================================= */
@@ -178,6 +178,7 @@ body {
     color: #536b89;
     font-size: 16px;
 }
+
 
 /* =================================================
    UPLOAD CARD
@@ -297,6 +298,7 @@ body {
     text-overflow: ellipsis;
 }
 
+
 /* =================================================
    STATISTICS GRID
 ================================================= */
@@ -307,6 +309,7 @@ body {
     gap: 22px;
     margin-bottom: 25px;
 }
+
 
 /* =================================================
    COMMON STAT CARD
@@ -339,11 +342,10 @@ body {
     pointer-events: none;
 }
 
+
 /* =================================================
    INDIVIDUAL CARD COLORS
 ================================================= */
-
-/* Overall Progress */
 
 .stat-card:nth-child(1) {
     background: linear-gradient(
@@ -358,8 +360,6 @@ body {
     background: rgba(76, 170, 235, 0.10);
 }
 
-/* Quiz Performance */
-
 .stat-card:nth-child(2) {
     background: linear-gradient(
         135deg,
@@ -372,8 +372,6 @@ body {
 .stat-card:nth-child(2)::after {
     background: rgba(139, 92, 246, 0.10);
 }
-
-/* Study Materials */
 
 .stat-card:nth-child(3) {
     background: linear-gradient(
@@ -388,8 +386,6 @@ body {
     background: rgba(45, 190, 142, 0.10);
 }
 
-/* AI Tutor */
-
 .stat-card:nth-child(4) {
     background: linear-gradient(
         135deg,
@@ -402,6 +398,7 @@ body {
 .stat-card:nth-child(4)::after {
     background: rgba(245, 158, 11, 0.10);
 }
+
 
 /* =================================================
    STAT ICON
@@ -420,33 +417,26 @@ body {
     z-index: 2;
 }
 
-/* Blue icon */
-
 .stat-card:nth-child(1) .stat-icon {
     background: #438fe8;
     color: #ffffff;
 }
-
-/* Purple icon */
 
 .stat-card:nth-child(2) .stat-icon {
     background: #8b78e6;
     color: #ffffff;
 }
 
-/* Green icon */
-
 .stat-card:nth-child(3) .stat-icon {
     background: #39bd8c;
     color: #ffffff;
 }
 
-/* Orange icon */
-
 .stat-card:nth-child(4) .stat-icon {
     background: #f3a329;
     color: #ffffff;
 }
+
 
 /* =================================================
    STAT TEXT
@@ -469,16 +459,7 @@ body {
     z-index: 2;
 }
 
-.stat-number {
-    margin-top: 12px;
-    color: #12498c;
-    font-size: 32px;
-    line-height: 1;
-    font-weight: 800;
-    position: relative;
-    z-index: 2;
-}
-
+.stat-number,
 .progress-value {
     margin-top: 12px;
     color: #12498c;
@@ -488,6 +469,7 @@ body {
     position: relative;
     z-index: 2;
 }
+
 
 /* =================================================
    PROGRESS BAR
@@ -514,6 +496,7 @@ body {
     border-radius: 20px;
 }
 
+
 /* =================================================
    QUIZ SMALL STATS
 ================================================= */
@@ -527,6 +510,7 @@ body {
     position: relative;
     z-index: 2;
 }
+
 
 /* =================================================
    RECENT STUDY ACTIVITY
@@ -612,8 +596,9 @@ body {
     font-size: 15px;
 }
 
+
 /* =================================================
-   RESPONSIVE DESIGN
+   DASHBOARD RESPONSIVE DESIGN
 ================================================= */
 
 @media (max-width: 800px) {
@@ -633,6 +618,14 @@ body {
 
     .stats-grid {
         grid-template-columns: 1fr;
+    }
+
+    .study-features-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .progress-dashboard-grid {
+        grid-template-columns: repeat(2, 1fr);
     }
 }
 
@@ -698,834 +691,1068 @@ body {
 
 
 /* =================================================
-   AI SUMMARY PAGE
-   IMPORTANT:
-   SUMMARY PAGE STYLES ARE KEPT INSIDE .summary-body
-   SO THEY CANNOT CHANGE DASHBOARD CARDS.
+   POST-UPLOAD DASHBOARD
+   Current PDF + AI Features + My Progress
 ================================================= */
 
 
-/* =========================================
-   SUMMARY BODY
-========================================= */
+/* -----------------------------------------------------
+   CURRENT STUDY MATERIAL CARD
+----------------------------------------------------- */
 
-.summary-body {
-
-    margin: 0;
-
-    padding: 0;
-
-    font-family:
-        Arial,
-        Helvetica,
-        sans-serif;
-
-    background: #f5f7fa;
-
-    color: #111111;
+.current-pdf-card {
+    padding: 28px 32px;
 }
 
-
-/* =========================================
-   SUMMARY PAGE CONTAINER
-========================================= */
-
-.summary-body .summary-page {
-
-    width: 92%;
-
-    max-width: 1150px;
-
-    margin: 0 auto;
-
-    padding: 25px 0 50px;
-}
-
-
-/* =========================================
-   SUMMARY TOP BAR
-========================================= */
-
-.summary-body .summary-topbar {
-
-    width: 100%;
-
-    display: flex;
-
-    justify-content: flex-end;
-
-    align-items: center;
-
-    margin-bottom: 15px;
-}
-
-
-/* =========================================
-   DOWNLOAD PDF BUTTON
-========================================= */
-
-.summary-body .download-pdf-button {
-
-    display: inline-flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    padding: 11px 20px;
-
-    background: #123c66;
-
-    color: #ffffff;
-
-    border: 1px solid #0d3154;
-
-    border-radius: 10px;
-
-    text-decoration: none;
-
+.current-pdf-name {
+    margin-top: 6px;
     font-size: 15px;
+    color: #5f6b7a;
+    word-break: break-word;
+}
 
-    font-weight: 700;
+.current-pdf-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+}
 
-    box-shadow:
-        0 4px 10px rgba(18, 60, 102, 0.18);
+.pdf-ready-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #e8f8ef;
+    color: #237a4b;
+    font-weight: 600;
+    font-size: 14px;
+}
 
+.replace-form {
+    margin: 0;
+}
+
+.replace-button {
+    background: #e9e4ff;
+    color: #5b4bb7;
+}
+
+.replace-button:hover {
+    background: #ddd5ff;
+}
+
+.remove-button {
+    background: #ffe7e7;
+    color: #c44747;
+}
+
+.remove-button:hover {
+    background: #ffd6d6;
+}
+
+
+/* -----------------------------------------------------
+   AI FEATURE CARDS
+----------------------------------------------------- */
+
+.study-features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+    margin-top: 28px;
+}
+
+.study-feature-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 26px;
+    border-radius: 18px;
+    border: 1px solid rgba(100, 110, 150, 0.12);
+    box-shadow: 0 8px 24px rgba(80, 90, 130, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.study-feature-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(80, 90, 130, 0.13);
+}
+
+.tutor-feature {
+    background: linear-gradient(135deg, #eef5ff, #f7f3ff);
+}
+
+.summary-feature {
+    background: linear-gradient(135deg, #f0f7ff, #eefcff);
+}
+
+.quiz-feature {
+    background: linear-gradient(135deg, #fff5e9, #fff9ef);
+}
+
+.questions-feature {
+    background: linear-gradient(135deg, #f3efff, #faf5ff);
+}
+
+.study-feature-icon {
+    min-width: 58px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.75);
+    font-size: 28px;
+}
+
+.study-feature-content {
+    flex: 1;
+}
+
+.study-feature-content h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+    color: #28344a;
+}
+
+.study-feature-content p {
+    margin: 0 0 18px;
+    line-height: 1.6;
+    color: #657083;
+    font-size: 14px;
+}
+
+.study-feature-button {
+    display: inline-block;
+    padding: 10px 17px;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #43506a;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 3px 10px rgba(70, 80, 110, 0.08);
     transition: 0.2s ease;
+}
 
-    white-space: nowrap;
+.study-feature-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(70, 80, 110, 0.12);
 }
 
 
-.summary-body .download-pdf-button:hover {
+/* -----------------------------------------------------
+   MY PROGRESS
+----------------------------------------------------- */
 
-    background: #0d3154;
-
-    transform: translateY(-2px);
-
-    box-shadow:
-        0 7px 16px rgba(18, 60, 102, 0.25);
+.progress-dashboard-card {
+    margin-top: 28px;
 }
 
+.progress-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 15px;
+    width: 100%;
+}
 
-/* =========================================
-   SUMMARY HEADER
-========================================= */
-
-.summary-body .summary-header {
-
+.progress-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
-
-    color: #111827;
-
-    margin-bottom: 28px;
+    min-height: 125px;
+    padding: 18px 12px;
+    border-radius: 15px;
+    background: #f7f8fc;
 }
 
+.progress-item-icon {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
 
-.summary-body .summary-icon {
-
-    font-size: 40px;
-
+.progress-item strong {
+    font-size: 24px;
+    color: #35415a;
     margin-bottom: 5px;
 }
 
-
-.summary-body .summary-header h1 {
-
-    font-size: 36px;
-
-    margin: 0 0 8px;
-
-    font-weight: 700;
-
-    color: #111827;
+.progress-item span:last-child {
+    font-size: 13px;
+    color: #70798a;
 }
 
 
-.summary-body .summary-header p {
+/* -----------------------------------------------------
+   POST-UPLOAD RESPONSIVE DESIGN
+----------------------------------------------------- */
 
-    font-size: 16px;
+@media (max-width: 520px) {
 
+    .current-pdf-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .study-feature-card {
+        flex-direction: column;
+    }
+
+    .progress-dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================================================
+   AI SUMMARY PAGE
+   Modern StudyMate AI Summary Design
+========================================================= */
+
+.summary-body {
     margin: 0;
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #17345f;
 
-    color: #4b5563;
+    background:
+        radial-gradient(
+            circle at 5% 18%,
+            rgba(88, 105, 225, 0.18) 0,
+            rgba(88, 105, 225, 0.18) 80px,
+            transparent 81px
+        ),
+        radial-gradient(
+            circle at 96% 88%,
+            rgba(118, 91, 214, 0.16) 0,
+            rgba(118, 91, 214, 0.16) 110px,
+            transparent 111px
+        ),
+        linear-gradient(
+            135deg,
+            #eef1ff 0%,
+            #f8f9ff 45%,
+            #eef9f8 100%
+        );
+
+    overflow-x: hidden;
 }
 
 
-/* =========================================
-   SUMMARY CARD
-   ONLY APPLIES INSIDE SUMMARY PAGE
-========================================= */
+/* =========================================================
+   MAIN PAGE
+========================================================= */
 
-.summary-body .summary-card {
+.summary-page {
+    width: 92%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 0 55px;
+    position: relative;
+}
+
+
+/* =========================================================
+   TOP BAR
+========================================================= */
+
+.summary-topbar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+/* =========================================================
+   TOP LEFT BACK BUTTON
+========================================================= */
+
+.summary-top-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 11px 18px;
 
     background: #ffffff;
+    color: #17345f;
 
-    border: 2px solid #123c66;
+    border: 1px solid #dce3f5;
+    border-radius: 12px;
+
+    text-decoration: none;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    box-shadow:
+        0 7px 18px rgba(38, 58, 105, 0.10);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.summary-top-back:hover {
+    transform: translateY(-2px);
+
+    background: #f5f7ff;
+
+    box-shadow:
+        0 11px 24px rgba(38, 58, 105, 0.15);
+}
+
+/* Back to Dashboard */
+
+.back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 12px 20px;
+
+    background: #ffffff;
+    color: #17345f;
+
+    border: 1px solid #dce3f5;
+    border-radius: 12px;
+
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+
+    box-shadow:
+        0 8px 22px rgba(38, 58, 105, 0.10);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+.back-button:hover {
+    transform: translateY(-2px);
+
+    background: #f5f7ff;
+
+    box-shadow:
+        0 12px 28px rgba(38, 58, 105, 0.15);
+}
+
+
+/* =========================================================
+   DOWNLOAD PDF BUTTON
+========================================================= */
+
+.download-pdf-button {
+    border: none;
+
+    padding: 12px 22px;
+
+    border-radius: 12px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #536ee8 0%,
+            #7049d7 100%
+        );
+
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 9px 22px rgba(82, 72, 205, 0.25);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.download-pdf-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 13px 28px rgba(82, 72, 205, 0.32);
+}
+
+.download-pdf-button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+
+/* =========================================================
+   PAGE HEADING
+========================================================= */
+
+.summary-header {
+    text-align: center;
+    margin: -12px auto 22px;
+    padding: 0 10px;
+}
+
+.summary-icon {
+    width: 56px;
+    height: 56px;
+
+    margin: 0 auto 6px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
     border-radius: 16px;
 
-    padding: 30px;
+    background:
+        linear-gradient(
+            135deg,
+            #536ee8,
+            #7049d7
+        );
 
-    margin-bottom: 28px;
-
-    box-shadow:
-        0 6px 20px rgba(15, 23, 42, 0.08);
-}
-
-
-/* =========================================
-   SUMMARY DOCUMENT
-========================================= */
-
-.summary-body .summary-document {
-
-    background: #ffffff;
-
-    border: 2px solid #123c66;
-
-    border-radius: 16px;
-
-    padding: 30px;
-
-    margin-bottom: 28px;
-
-    box-shadow:
-        0 6px 20px rgba(15, 23, 42, 0.08);
-}
-
-
-/* =========================================
-   SUMMARY CARD HEADER
-========================================= */
-
-.summary-body .summary-card-header {
-
-    padding-bottom: 18px;
-
-    margin-bottom: 25px;
-
-    border-bottom: 1px solid #d8dee6;
-}
-
-
-.summary-body .summary-card-header h2 {
-
-    margin: 0 0 8px;
-
-    font-size: 25px;
-
-    color: #111827;
-
-    font-weight: 700;
-}
-
-
-.summary-body .summary-card-header p {
-
-    margin: 0;
-
-    font-size: 15px;
-
-    line-height: 1.5;
-
-    color: #4b5563;
-}
-
-
-/* =========================================
-   SUMMARY DOCUMENT HEADER
-========================================= */
-
-.summary-body .summary-document-header {
-
-    padding-bottom: 18px;
-
-    margin-bottom: 25px;
-
-    border-bottom: 1px solid #d8dee6;
-}
-
-
-.summary-body .summary-document-header h2 {
-
-    margin: 0 0 8px;
-
-    font-size: 25px;
-
-    color: #111827;
-
-    font-weight: 700;
-}
-
-
-.summary-body .summary-document-header p {
-
-    margin: 0;
-
-    font-size: 15px;
-
-    line-height: 1.5;
-
-    color: #4b5563;
-}
-
-
-/* =========================================
-   FORMATTED AI CONTENT
-========================================= */
-
-.summary-body .formatted-summary {
-
-    color: #111111;
-
-    font-size: 15px;
-
-    line-height: 1.65;
-}
-
-
-/* =========================================
-   MAIN HEADING
-========================================= */
-
-.summary-body .formatted-summary h1 {
+    color: #ffffff;
 
     font-size: 28px;
 
-    color: #111111;
-
-    font-weight: 700;
-
-    margin-top: 5px;
-
-    margin-bottom: 18px;
-
-    padding-bottom: 10px;
-
-    border-bottom: 2px solid #123c66;
+    box-shadow:
+        0 9px 22px rgba(73, 77, 192, 0.24);
 }
 
+.summary-header h1 {
+    margin: 0;
 
-/* =========================================
-   SECTION HEADINGS
-========================================= */
+    color: #15396f;
 
-.summary-body .formatted-summary h2 {
+    font-size: 34px;
+    line-height: 1.15;
 
-    font-size: 22px;
+    font-weight: 800;
 
-    color: #111111;
-
-    font-weight: 700;
-
-    margin-top: 28px;
-
-    margin-bottom: 10px;
-
-    padding-bottom: 6px;
-
-    border-bottom: 1px solid #cfd7e2;
+    letter-spacing: -0.6px;
 }
 
+.summary-header p {
+    margin: 8px 0 0;
 
-/* =========================================
-   SUBSECTION HEADINGS
-========================================= */
-
-.summary-body .formatted-summary h3 {
-
-    font-size: 19px;
-
-    color: #111111;
-
-    font-weight: 700;
-
-    margin-top: 21px;
-
-    margin-bottom: 7px;
-}
-
-
-.summary-body .formatted-summary h4 {
-
-    font-size: 17px;
-
-    color: #111111;
-
-    font-weight: 700;
-
-    margin-top: 17px;
-
-    margin-bottom: 6px;
-}
-
-
-/* =========================================
-   PARAGRAPHS
-========================================= */
-
-.summary-body .formatted-summary p {
-
-    margin: 7px 0 13px;
-
-    color: #111111;
-
-    font-weight: 400;
+    color: #5d6f8f;
 
     font-size: 15px;
 }
 
 
-/* =========================================
-   BOLD TEXT
-========================================= */
+/* Small colorful line under heading */
 
-.summary-body .formatted-summary strong {
+.summary-header::after {
+    content: "";
 
-    color: #111111;
+    display: block;
 
-    font-weight: 700;
+    width: 105px;
+    height: 4px;
+
+    margin: 12px auto 0;
+
+    border-radius: 10px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #6d68e8 0%,
+            #4eb8c5 50%,
+            #f2a65a 100%
+        );
 }
 
 
-/* =========================================
-   LISTS
-========================================= */
+/* =========================================================
+   MAIN SUMMARY DOCUMENT
+========================================================= */
 
-.summary-body .formatted-summary ul,
-.summary-body .formatted-summary ol {
-
-    margin: 9px 0 17px;
-
-    padding-left: 28px;
-}
-
-
-.summary-body .formatted-summary li {
-
-    margin-bottom: 6px;
-
-    padding-left: 3px;
-
-    color: #111111;
-
-    font-size: 15px;
-
-    font-weight: 400;
-}
-
-
-/* =========================================
-   TABLES
-========================================= */
-
-.summary-body .formatted-summary table {
-
-    width: 100%;
-
-    border-collapse: collapse;
-
-    margin: 20px 0 25px;
-
-    font-size: 14px;
+.summary-card,
+.summary-document {
+    position: relative;
 
     background: #ffffff;
 
-    border: 1px solid #b9c5d2;
+    border: 1px solid #e0e5f4;
 
-    border-radius: 8px;
+    border-radius: 22px;
+
+    padding: 28px 30px 38px;
+
+    box-shadow:
+        0 18px 45px rgba(38, 57, 105, 0.13);
 
     overflow: hidden;
 }
 
 
-/* =========================================
-   TABLE HEADER
-========================================= */
+/* Subtle top edge */
 
-.summary-body .formatted-summary th {
+.summary-card::before,
+.summary-document::before {
+    content: "";
 
-    background: #234f78;
+    position: absolute;
+
+    top: 0;
+    left: 0;
+    right: 0;
+
+    height: 5px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #566ee7 0%,
+            #7654d9 45%,
+            #54b9bd 75%,
+            #f0a45c 100%
+        );
+}
+
+
+/* =========================================================
+   AI SUMMARY INTRODUCTION BANNER
+========================================================= */
+
+.summary-card-header {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+
+    min-height: 92px;
+
+    padding: 18px 24px;
+
+    margin-bottom: 24px;
+
+    border-radius: 17px;
+
+    border: 1px solid #d9ddf5;
+
+    background:
+        linear-gradient(
+            105deg,
+            #e6ebff 0%,
+            #f1edff 48%,
+            #e5f7f5 100%
+        );
+
+    overflow: hidden;
+}
+
+
+/* Decorative colored circles */
+
+.summary-card-header::after {
+    content: "";
+
+    position: absolute;
+
+    width: 150px;
+    height: 150px;
+
+    right: -55px;
+    top: -70px;
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle,
+            rgba(107, 86, 218, 0.22) 0%,
+            rgba(86, 189, 190, 0.18) 45%,
+            transparent 70%
+        );
+}
+
+
+/* AI Summary title */
+
+.summary-card-header h2 {
+    position: relative;
+    z-index: 2;
+
+    margin: 0 0 5px;
+
+    color: #193d73;
+
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.summary-card-header p {
+    position: relative;
+    z-index: 2;
+
+    margin: 0;
+
+    color: #536684;
+
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+
+/* =========================================================
+   GENERATED SUMMARY CONTENT
+========================================================= */
+
+.formatted-summary {
+    color: #243b60;
+
+    font-size: 15.5px;
+
+    line-height: 1.72;
+}
+
+
+/* Main generated title */
+
+.formatted-summary h1 {
+    margin: 8px 0 18px;
+
+    padding-bottom: 11px;
+
+    color: #163c73;
+
+    font-size: 29px;
+    font-weight: 800;
+
+    border-bottom: 1px solid #dce2ef;
+
+    position: relative;
+}
+
+
+/* Colorful underline */
+
+.formatted-summary h1::after {
+    content: "";
+
+    display: block;
+
+    width: 120px;
+    height: 4px;
+
+    margin-top: 10px;
+
+    border-radius: 10px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #7067e8,
+            #4db6c0,
+            #f0a15c
+        );
+}
+
+
+/* =========================================================
+   NUMBERED SECTION HEADINGS
+========================================================= */
+
+.formatted-summary {
+    counter-reset: summary-section;
+}
+
+.formatted-summary h2 {
+    counter-increment: summary-section;
+
+    position: relative;
+
+    margin: 22px 0 13px;
+
+    padding: 9px 18px 9px 58px;
+
+    border-radius: 18px;
+
+    color: #193d73;
+
+    font-size: 20px;
+    font-weight: 800;
+
+    background:
+        linear-gradient(
+            90deg,
+            #e7ecff 0%,
+            #f0efff 70%,
+            #f3f6ff 100%
+        );
+}
+
+
+/* Number circle */
+
+.formatted-summary h2::before {
+    content: counter(summary-section);
+
+    position: absolute;
+
+    left: 7px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    width: 34px;
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            135deg,
+            #5873e9,
+            #7253d8
+        );
 
     color: #ffffff;
 
+    font-size: 15px;
+    font-weight: 800;
+
+    box-shadow:
+        0 5px 12px rgba(82, 79, 207, 0.22);
+}
+
+
+/* =========================================================
+   SUBSECTIONS
+========================================================= */
+
+.formatted-summary h3 {
+    display: inline-block;
+
+    margin: 17px 0 8px;
+
+    padding: 5px 13px;
+
+    border-radius: 13px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #d9f5f1,
+            #e8f7f6
+        );
+
+    color: #175d67;
+
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.formatted-summary h4 {
+    margin: 15px 0 7px;
+
+    color: #5c4aa8;
+
+    font-size: 15px;
+    font-weight: 800;
+}
+
+
+/* =========================================================
+   TEXT
+========================================================= */
+
+.formatted-summary p {
+    margin: 0 0 12px;
+
+    color: #344a6c;
+}
+
+.formatted-summary strong {
+    color: #183b6d;
+}
+
+.formatted-summary em {
+    color: #5b4ba2;
+}
+
+
+/* =========================================================
+   LISTS
+========================================================= */
+
+.formatted-summary ul,
+.formatted-summary ol {
+    margin: 8px 0 16px;
+
+    padding-left: 27px;
+}
+
+.formatted-summary li {
+    margin-bottom: 7px;
+
+    color: #344a6c;
+}
+
+.formatted-summary li::marker {
+    color: #5d6fe4;
     font-weight: 700;
-
-    text-align: left;
-
-    padding: 11px 12px;
-
-    border: 1px solid #b9c5d2;
 }
 
 
-/* =========================================
-   TABLE BODY
-========================================= */
+/* =========================================================
+   TABLES
+========================================================= */
 
-.summary-body .formatted-summary td {
-
-    padding: 10px 12px;
-
-    border: 1px solid #cbd5df;
-
-    color: #111111;
-
-    vertical-align: top;
-
-    font-weight: 400;
-}
-
-
-/* =========================================
-   ALTERNATE TABLE ROWS
-========================================= */
-
-.summary-body .formatted-summary tr:nth-child(even) {
-
-    background: #f3f6f9;
-}
-
-
-/* =========================================
-   TABLE HOVER
-========================================= */
-
-.summary-body .formatted-summary tr:hover {
-
-    background: #eaf0f5;
-}
-
-
-/* =========================================
-   TREE / DIAGRAM / CODE BLOCK
-========================================= */
-
-.summary-body .formatted-summary pre {
-
-    background: #f3f6f9;
-
-    border: 1px solid #c4cfdb;
-
-    border-left: 4px solid #234f78;
-
-    border-radius: 9px;
-
-    padding: 17px;
+.formatted-summary table {
+    width: 100%;
 
     margin: 18px 0 22px;
 
-    overflow-x: auto;
+    border-collapse: separate;
+    border-spacing: 0;
 
-    white-space: pre-wrap;
+    overflow: hidden;
 
-    font-family:
-        Consolas,
-        "Courier New",
-        monospace;
+    border: 1px solid #dce2f0;
+
+    border-radius: 14px;
+
+    box-shadow:
+        0 6px 18px rgba(46, 63, 108, 0.07);
+}
+
+.formatted-summary th {
+    padding: 12px 14px;
+
+    text-align: left;
+
+    color: #ffffff;
 
     font-size: 14px;
 
-    line-height: 1.55;
+    background:
+        linear-gradient(
+            135deg,
+            #566fe4,
+            #704fd1
+        );
+}
 
-    color: #172b3f;
+.formatted-summary td {
+    padding: 11px 14px;
+
+    color: #344a6c;
+
+    border-top: 1px solid #e7eaf2;
+}
+
+.formatted-summary tr:nth-child(even) td {
+    background: #f7f8ff;
+}
+
+.formatted-summary tr:hover td {
+    background: #f0f4ff;
 }
 
 
-/* =========================================
-   INLINE CODE
-========================================= */
+/* =========================================================
+   CODE / DIAGRAMS
+========================================================= */
 
-.summary-body .formatted-summary code {
+.formatted-summary pre {
+    margin: 16px 0;
 
-    font-family:
-        Consolas,
-        "Courier New",
-        monospace;
+    padding: 17px;
 
-    background: #edf2f6;
+    overflow-x: auto;
 
-    padding: 2px 5px;
+    border-radius: 13px;
 
-    border-radius: 4px;
+    border-left: 4px solid #6854d8;
 
-    color: #1f4568;
+    background: #f3f5fb;
+
+    color: #273d61;
+
+    font-size: 13px;
+
+    line-height: 1.6;
 }
 
+.formatted-summary code {
+    padding: 2px 6px;
 
-/* =========================================
-   CODE INSIDE TREE / DIAGRAM
-========================================= */
+    border-radius: 5px;
 
-.summary-body .formatted-summary pre code {
+    background: #eeedff;
+
+    color: #5b49a2;
+
+    font-size: 0.92em;
+}
+
+.formatted-summary pre code {
+    padding: 0;
 
     background: transparent;
 
-    padding: 0;
-
-    color: #172b3f;
+    color: inherit;
 }
 
 
-/* =========================================
-   HORIZONTAL LINE
-========================================= */
+/* =========================================================
+   BOTTOM ACTION
+========================================================= */
 
-.summary-body .formatted-summary hr {
-
-    border: none;
-
-    border-top: 1px solid #d3dae2;
-
-    margin: 24px 0;
-}
-
-
-/* =========================================
-   LINKS
-========================================= */
-
-.summary-body .formatted-summary a {
-
-    color: #234f78;
-
-    text-decoration: none;
-
-    font-weight: 600;
-}
-
-
-.summary-body .formatted-summary a:hover {
-
-    text-decoration: underline;
-}
-
-
-/* =========================================
-   BOTTOM ACTION BUTTONS
-========================================= */
-
-.summary-body .summary-actions {
-
+.summary-actions {
     display: flex;
 
     justify-content: center;
 
-    align-items: center;
+    margin-top: 24px;
+}
 
-    gap: 15px;
-
-    flex-wrap: wrap;
-
-    margin-top: 25px;
+.summary-actions .back-button {
+    min-width: 190px;
 }
 
 
-.summary-body .summary-button {
+/* =========================================================
+   QUESTIONS CARD
+========================================================= */
 
-    display: inline-flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    padding: 12px 21px;
-
-    border-radius: 10px;
-
-    text-decoration: none;
-
-    font-size: 15px;
-
-    font-weight: 700;
-
-    transition: 0.2s ease;
+.questions-card {
+    margin-top: 24px;
 }
 
 
-.summary-body .summary-button:hover {
-
-    transform: translateY(-2px);
-
-    box-shadow:
-        0 6px 14px rgba(0, 0, 0, 0.16);
-}
-
-
-/* =========================================
-   IMPORTANT QUESTIONS BUTTON
-========================================= */
-
-.summary-body .questions-button {
-
-    background: #c87516;
-
-    color: #ffffff;
-}
-
-
-/* =========================================
-   BACK BUTTON
-========================================= */
-
-.summary-body .back-button {
-
-    background: #e9edf2;
-
-    color: #17324d;
-
-    border: 1px solid #c7d0da;
-}
-
-
-/* =========================================
-   QUESTIONS DOCUMENT
-========================================= */
-
-.summary-body .questions-document {
-
-    margin-top: 28px;
-}
-
-
-/* =========================================
-   SUMMARY MOBILE
-========================================= */
+/* =========================================================
+   RESPONSIVE
+========================================================= */
 
 @media (max-width: 800px) {
 
-    .summary-body .summary-page {
-
+    .summary-page {
         width: 94%;
-
-        padding-top: 20px;
+        padding-top: 18px;
     }
 
-
-    .summary-body .summary-header h1 {
-
-        font-size: 30px;
+    .summary-topbar {
+        margin-bottom: 12px;
     }
 
-
-    .summary-body .summary-card,
-    .summary-body .summary-document {
-
-        padding: 22px;
+    .summary-header h1 {
+        font-size: 29px;
     }
 
-
-    .summary-body .summary-card-header h2,
-    .summary-body .summary-document-header h2 {
-
-        font-size: 23px;
+    .summary-card,
+    .summary-document {
+        padding: 23px 20px 30px;
     }
 
+    .summary-card-header {
+        padding: 16px 18px;
+    }
 
-    .summary-body .formatted-summary h1 {
-
+    .formatted-summary h1 {
         font-size: 25px;
     }
 
-
-    .summary-body .formatted-summary h2 {
-
-        font-size: 21px;
-    }
-
-
-    .summary-body .formatted-summary h3 {
-
+    .formatted-summary h2 {
         font-size: 18px;
-    }
-
-
-    .summary-body .formatted-summary table {
-
-        font-size: 14px;
+        padding-left: 53px;
     }
 }
 
 
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
 @media (max-width: 500px) {
 
-    .summary-body .summary-page {
-
-        width: 95%;
+    .summary-page {
+        width: 94%;
     }
 
-
-    .summary-body .summary-topbar {
-
-        margin-bottom: 12px;
+    .summary-topbar {
+        gap: 8px;
     }
 
-
-    .summary-body .download-pdf-button {
-
-        padding: 10px 17px;
-
-        font-size: 14px;
-    }
-
-
-    .summary-body .summary-header h1 {
-
-        font-size: 26px;
-    }
-
-
-    .summary-body .summary-header p {
-
-        font-size: 14px;
-    }
-
-
-    .summary-body .summary-card,
-    .summary-body .summary-document {
-
-        padding: 17px;
-
-        border-radius: 13px;
-    }
-
-
-    .summary-body .formatted-summary {
-
-        font-size: 14px;
-    }
-
-
-    .summary-body .formatted-summary p {
-
-        font-size: 14px;
-    }
-
-
-    .summary-body .formatted-summary li {
-
-        font-size: 14px;
-    }
-
-
-    .summary-body .formatted-summary pre {
-
+    .summary-top-back,
+    .download-pdf-button {
+        padding: 10px 13px;
         font-size: 12px;
-
-        padding: 12px;
     }
 
-
-    .summary-body .summary-button {
-
-        width: 100%;
+    .summary-icon {
+        width: 50px;
+        height: 50px;
+        font-size: 24px;
     }
 
+    .summary-header h1 {
+        font-size: 25px;
+    }
+
+    .summary-header p {
+        font-size: 13px;
+    }
+
+    .summary-card,
+    .summary-document {
+        padding: 20px 15px 25px;
+        border-radius: 17px;
+    }
+
+    .summary-card-header {
+        padding: 14px 15px;
+    }
+
+    .summary-card-header h2 {
+        font-size: 20px;
+    }
+
+    .summary-card-header p {
+        font-size: 13px;
+    }
+
+    .formatted-summary {
+        font-size: 14px;
+        line-height: 1.65;
+    }
+
+    .formatted-summary h1 {
+        font-size: 22px;
+    }
+
+    .formatted-summary h2 {
+        font-size: 17px;
+        padding-left: 49px;
+    }
+
+    .formatted-summary h2::before {
+        width: 31px;
+        height: 31px;
+        font-size: 14px;
+    }
+
+    .formatted-summary h3 {
+        font-size: 14px;
+    }
+
+    .formatted-summary table {
+        font-size: 13px;
+    }
 }
 
 /* =================================================
@@ -1536,7 +1763,6 @@ body {
     margin: 0;
     padding: 0;
     min-height: 100vh;
-
     background:
         radial-gradient(
             circle at 0% 0%,
@@ -1549,8 +1775,6 @@ body {
             transparent 27%
         ),
         #f6f9fd;
-
-    font-family: Arial, Helvetica, sans-serif;
     color: #183b6b;
 }
 
@@ -1573,13 +1797,10 @@ body {
 
 .account-back-button {
     display: inline-block;
-
     color: #2457a6;
     text-decoration: none;
-
     font-size: 14px;
     font-weight: 600;
-
     margin-bottom: 22px;
 }
 
@@ -1596,36 +1817,28 @@ body {
 .account-icon {
     width: 55px;
     height: 55px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     background: linear-gradient(
         135deg,
         #e5f1ff,
         #eeeaff
     );
-
     border-radius: 15px;
-
     font-size: 27px;
 }
 
 .account-title h1 {
     margin: 0;
-
     color: #123b78;
-
     font-size: 32px;
     font-weight: 800;
 }
 
 .account-title p {
     margin: 6px 0 0;
-
     color: #536b89;
-
     font-size: 14px;
 }
 
@@ -1636,13 +1849,9 @@ body {
 
 .account-card {
     background: #ffffff;
-
     border: 1px solid #dce6f2;
-
     border-radius: 18px;
-
     padding: 30px;
-
     box-shadow:
         0 10px 30px rgba(34, 65, 103, 0.08);
 }
@@ -1655,53 +1864,40 @@ body {
 .profile-section {
     display: flex;
     align-items: center;
-
     gap: 17px;
-
     padding-bottom: 25px;
-
     border-bottom: 1px solid #e8eef5;
 }
 
 .profile-avatar {
     width: 68px;
     height: 68px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     border-radius: 50%;
-
     background:
         linear-gradient(
             135deg,
             #438fe8,
             #7461df
         );
-
     color: #ffffff;
-
     font-size: 28px;
     font-weight: 800;
-
     box-shadow:
         0 6px 16px rgba(67, 143, 232, 0.22);
 }
 
 .profile-name h2 {
     margin: 0;
-
     color: #183b6b;
-
     font-size: 23px;
 }
 
 .profile-name p {
     margin: 5px 0 0;
-
     color: #718198;
-
     font-size: 14px;
 }
 
@@ -1716,9 +1912,7 @@ body {
 
 .account-information h3 {
     margin: 0 0 17px;
-
     color: #263f60;
-
     font-size: 19px;
 }
 
@@ -1730,11 +1924,8 @@ body {
 .account-info-row {
     display: flex;
     align-items: center;
-
     gap: 15px;
-
     padding: 16px 0;
-
     border-bottom: 1px solid #edf1f6;
 }
 
@@ -1745,34 +1936,27 @@ body {
 .info-icon {
     width: 43px;
     height: 43px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     background: #eef5ff;
-
     border-radius: 11px;
-
     font-size: 19px;
 }
 
 .info-content {
     display: flex;
     flex-direction: column;
-
     gap: 4px;
 }
 
 .info-label {
     color: #7a899d;
-
     font-size: 12px;
 }
 
 .info-value {
     color: #263f60;
-
     font-size: 15px;
     font-weight: 600;
 }
@@ -1784,35 +1968,25 @@ body {
 
 .account-actions {
     display: flex;
-
     align-items: center;
-
     gap: 12px;
-
     padding-top: 24px;
-
     border-top: 1px solid #e8eef5;
 }
 
 .account-logout-button,
 .account-dashboard-button {
     display: inline-block;
-
     padding: 11px 18px;
-
     border-radius: 10px;
-
     text-decoration: none;
-
     font-size: 14px;
     font-weight: 700;
 }
 
 .account-logout-button {
     background: #fff0f0;
-
     color: #c23b3b;
-
     border: 1px solid #f2cccc;
 }
 
@@ -1822,9 +1996,7 @@ body {
 
 .account-dashboard-button {
     background: #eef4ff;
-
     color: #2457a6;
-
     border: 1px solid #d5e3f8;
 }
 
@@ -1867,6 +2039,7 @@ body {
     }
 }
 
+
 /* =================================================
    DELETE ACCOUNT PAGE
 ================================================= */
@@ -1875,7 +2048,6 @@ body {
     margin: 0;
     padding: 0;
     min-height: 100vh;
-
     background:
         radial-gradient(
             circle at 0% 0%,
@@ -1888,10 +2060,7 @@ body {
             transparent 27%
         ),
         #f6f9fd;
-
-    font-family: Arial, Helvetica, sans-serif;
     color: #183b6b;
-
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1915,14 +2084,11 @@ body {
     width: 70px;
     height: 70px;
     margin: 0 auto 20px;
-
     display: flex;
     align-items: center;
     justify-content: center;
-
     background: #fff0f0;
     border-radius: 50%;
-
     font-size: 30px;
 }
 
@@ -1936,7 +2102,6 @@ body {
 .delete-warning {
     margin: 18px auto 8px;
     max-width: 410px;
-
     color: #536b89;
     font-size: 15px;
     line-height: 1.6;
@@ -1960,10 +2125,8 @@ body {
 .delete-confirm-button {
     padding: 11px 20px;
     border-radius: 10px;
-
     font-size: 14px;
     font-weight: 700;
-
     text-decoration: none;
     cursor: pointer;
 }
@@ -2008,4 +2171,1236 @@ body {
         box-sizing: border-box;
         text-align: center;
     }
+}
+
+
+/* =====================================================
+   DASHBOARD - TWO OPTIONS BEFORE PDF UPLOAD
+===================================================== */
+
+.dashboard-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    align-items: stretch;
+    margin-bottom: 25px;
+}
+
+.dashboard-option-card {
+    min-width: 0;
+    min-height: 245px;
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.dashboard-option-card .upload-form {
+    flex-wrap: wrap;
+}
+
+.dashboard-option-card .upload-button {
+    margin-left: auto;
+}
+
+.existing-materials-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 27px;
+    border: 1px solid #c2eadc;
+    border-radius: 17px;
+    background: linear-gradient(
+        110deg,
+        #e4f9f1 0%,
+        #edf9f5 48%,
+        #e9f1ff 100%
+    );
+    box-shadow: 0 8px 22px rgba(41, 91, 145, 0.08);
+}
+
+.existing-materials-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.existing-materials-icon {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.82);
+    border-radius: 14px;
+    font-size: 27px;
+    box-shadow: 0 4px 12px rgba(37, 89, 145, 0.08);
+}
+
+.existing-materials-heading h2 {
+    margin: 0;
+    color: #123b78;
+    font-size: 24px;
+    font-weight: 750;
+}
+
+.existing-materials-heading p {
+    margin: 6px 0 0;
+    color: #41638c;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.existing-materials-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.48);
+    border: 1px dashed #b5d9ce;
+    border-radius: 13px;
+}
+
+.existing-materials-count {
+    color: #416b60;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.existing-materials-button {
+    display: inline-block;
+    padding: 12px 18px;
+    border-radius: 10px;
+    background: #07845f;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 5px 12px rgba(7, 132, 95, 0.16);
+    transition: 0.2s ease;
+}
+
+.existing-materials-button:hover {
+    background: #066d4f;
+    transform: translateY(-1px);
+}
+
+
+/* RESPONSIVE DASHBOARD */
+
+@media (max-width: 850px) {
+
+    .dashboard-options-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-option-card {
+        min-height: auto;
+    }
+
+}
+
+@media (max-width: 500px) {
+
+    .dashboard-option-card,
+    .existing-materials-card {
+        padding: 21px 17px;
+    }
+
+    .existing-materials-heading h2 {
+        font-size: 20px;
+    }
+
+    .dashboard-option-card .upload-form {
+        align-items: stretch;
+    }
+
+    .dashboard-option-card .upload-button {
+        margin-left: 0;
+    }
+
+    .existing-materials-info {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .existing-materials-button {
+        text-align: center;
+    }
+
+}
+
+
+/* =========================================================
+   STUDYMATE AI - MODERN SUMMARY PAGE
+========================================================= */
+
+/* PAGE CONTAINER */
+
+.summary-page {
+    width: 92%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 0 65px;
+}
+
+/* TOP NAVIGATION */
+
+.summary-topbar {
+    margin-bottom: 30px;
+    gap: 15px;
+}
+
+.summary-top-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #315a9b;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.summary-top-back:hover {
+    color: #704fc2;
+}
+
+.download-pdf-button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    background: linear-gradient(120deg, #526bd5, #7656c9);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(82, 107, 213, 0.2);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.download-pdf-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(82, 107, 213, 0.28);
+}
+
+.download-pdf-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+}
+
+/* PAGE HEADING */
+
+.summary-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    margin: -64px auto 32px;
+}
+.summary-icon {
+    width: 62px;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 19px;
+    background: linear-gradient(135deg, #e1e8ff, #eee5ff);
+    font-size: 28px;
+    box-shadow: 0 7px 20px rgba(83, 102, 183, 0.12);
+}
+
+.summary-heading-text {
+    max-width: 700px;
+}
+
+.summary-eyebrow {
+    display: block;
+    margin-bottom: 9px;
+    color: #6b68bd;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.summary-header h1 {
+    margin: 0;
+    color: #193c70;
+    font-size: 32px;
+    font-weight: 750;
+    line-height: 1.3;
+}
+
+.summary-heading-text p {
+    margin: 10px 0 0;
+    color: #71809b;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* MAIN DOCUMENT CARD */
+
+.summary-card,
+.summary-document {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 30px 38px 42px;
+    border: 1px solid #e3e9f5;
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 14px 40px rgba(35, 60, 110, 0.10);
+    overflow: visible;
+}
+
+/* DOCUMENT HEADER */
+
+.summary-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 105px;
+    padding: 22px 25px;
+    margin-bottom: 32px;
+    border: 1px solid #dce5fa;
+    border-radius: 15px;
+    background: linear-gradient(
+        110deg,
+        #edf2ff,
+        #f3efff 55%,
+        #eaf8f7
+    );
+    box-sizing: border-box;
+}
+
+.summary-document-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #6575bd;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+}
+
+.summary-card-header h2 {
+    margin: 0;
+    color: #23477e;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.summary-card-header p {
+    margin: 7px 0 0;
+    color: #71809a;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.summary-document-icon {
+    flex-shrink: 0;
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.8);
+    font-size: 25px;
+}
+
+/* MARKDOWN CONTENT */
+
+.formatted-summary {
+    color: #344761;
+    font-size: 15px;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+}
+
+.formatted-summary > :first-child {
+    margin-top: 0;
+}
+
+.formatted-summary h1,
+.formatted-summary h2,
+.formatted-summary h3,
+.formatted-summary h4 {
+    color: #23477e;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.formatted-summary h1 {
+    margin: 30px 0 17px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e6ebf6;
+    font-size: 25px;
+}
+
+.formatted-summary h2 {
+    margin: 28px 0 14px;
+    font-size: 21px;
+}
+
+.formatted-summary h3 {
+    margin: 23px 0 10px;
+    font-size: 18px;
+}
+
+.formatted-summary h4 {
+    margin: 19px 0 9px;
+    font-size: 16px;
+}
+
+.formatted-summary p {
+    margin: 12px 0;
+}
+
+.formatted-summary strong {
+    color: #23477e;
+    font-weight: 700;
+}
+
+.formatted-summary ul,
+.formatted-summary ol {
+    padding-left: 27px;
+    margin: 13px 0 19px;
+}
+
+.formatted-summary li {
+    padding-left: 5px;
+    margin-bottom: 8px;
+}
+
+.formatted-summary li::marker {
+    color: #647bd3;
+    font-weight: 700;
+}
+
+.formatted-summary blockquote {
+    margin: 18px 0;
+    padding: 13px 18px;
+    border-left: 4px solid #7182d5;
+    border-radius: 0 10px 10px 0;
+    background: #f2f5ff;
+    color: #536783;
+}
+
+.formatted-summary hr {
+    margin: 25px 0;
+    border: none;
+    border-top: 1px solid #e4eaf4;
+}
+
+/* MARKDOWN TABLES */
+
+.formatted-summary table {
+    width: 100%;
+    margin: 20px 0 26px;
+    border-collapse: collapse;
+    border: 1px solid #e1e7f2;
+    font-size: 13.5px;
+}
+
+.formatted-summary thead {
+    background: #edf2ff;
+}
+
+.formatted-summary th {
+    color: #294b80;
+    font-weight: 700;
+    text-align: left;
+}
+
+.formatted-summary th,
+.formatted-summary td {
+    padding: 12px 14px;
+    border: 1px solid #e1e7f2;
+    vertical-align: top;
+}
+
+.formatted-summary tbody tr:nth-child(even) {
+    background: #f8faff;
+}
+
+/* CODE FORMATTING */
+
+.formatted-summary code {
+    padding: 3px 6px;
+    border-radius: 5px;
+    background: #eef1fa;
+    color: #6253a4;
+    font-size: 0.9em;
+}
+
+.formatted-summary pre {
+    padding: 17px;
+    border-radius: 10px;
+    background: #f1f4fa;
+    overflow-x: auto;
+    line-height: 1.6;
+}
+
+.formatted-summary pre code {
+    padding: 0;
+    background: transparent;
+    color: #344761;
+}
+
+/* MATHEMATICAL EXPRESSIONS */
+
+.formatted-summary mjx-container {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.formatted-summary mjx-container[display="true"] {
+    margin: 18px 0 !important;
+    padding: 12px;
+    border-radius: 9px;
+    background: #f6f8fd;
+}
+
+/* ERROR MESSAGE */
+
+.summary-error-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 17px;
+    border-color: #f0dada;
+    background: #fffafa;
+}
+
+.summary-error-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff0f0;
+    color: #c65c5c;
+    font-weight: 700;
+}
+
+.summary-error-card h2 {
+    margin: 3px 0 8px;
+    color: #a74747;
+    font-size: 19px;
+}
+
+.summary-error-card p {
+    margin: 0;
+    color: #795e5e;
+    line-height: 1.7;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+
+    .summary-page {
+        width: 94%;
+        padding-top: 18px;
+    }
+
+    .summary-topbar {
+        margin-bottom: 25px;
+    }
+
+    .summary-header h1 {
+        font-size: 26px;
+    }
+
+    .summary-card,
+    .summary-document {
+        padding: 20px 17px 28px;
+        border-radius: 15px;
+    }
+
+    .summary-card-header {
+        padding: 17px;
+        margin-bottom: 24px;
+    }
+
+    .formatted-summary {
+        font-size: 14px;
+    }
+
+    .formatted-summary h1 {
+        font-size: 22px;
+    }
+
+    .formatted-summary h2 {
+        font-size: 19px;
+    }
+
+    .formatted-summary h3 {
+        font-size: 17px;
+    }
+
+    .formatted-summary table {
+        display: block;
+        overflow-x: auto;
+        white-space: normal;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .summary-topbar {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .download-pdf-button {
+        padding: 10px 13px;
+        font-size: 12px;
+    }
+
+    .summary-header h1 {
+        font-size: 23px;
+    }
+
+    .summary-heading-text p {
+        font-size: 13px;
+    }
+
+    .summary-card-header h2 {
+        font-size: 18px;
+    }
+
+    .summary-document-icon {
+        width: 42px;
+        height: 42px;
+        font-size: 20px;
+    }
+
+    .formatted-summary th,
+    .formatted-summary td {
+        padding: 9px;
+        font-size: 12px;
+    }
+
+}
+
+
+/* =========================================================
+   STUDYMATE AI - QUIZ SETUP PAGE
+========================================================= */
+
+.quiz-page {
+    min-height: 100vh;
+    margin: 0;
+    padding: 40px 20px;
+    background: #eef5fa;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #173b5c;
+}
+
+.quiz-container {
+    width: 100%;
+    max-width: 1050px;
+    margin: 0 auto;
+}
+
+/* PAGE HEADER */
+
+.quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 35px;
+}
+
+.quiz-header h1 {
+    margin: 0 0 9px;
+    font-size: 29px;
+    color: #06466d;
+}
+
+.quiz-header p {
+    margin: 0;
+    color: #647b90;
+    font-size: 15px;
+}
+
+.back-button {
+    display: inline-block;
+    padding: 11px 18px;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #06466d;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid #d8e5ef;
+    transition: 0.2s ease;
+}
+
+.back-button:hover {
+    background: #e2eef6;
+}
+
+/* QUIZ SETUP CARD */
+
+.quiz-setup-card {
+    max-width: 680px;
+    margin: 45px auto;
+    padding: 35px;
+    background: #ffffff;
+    border: 1px solid #dce8f1;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(24, 65, 95, 0.06);
+}
+
+.quiz-card-heading {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.quiz-card-heading h2 {
+    margin: 0 0 9px;
+    color: #06466d;
+    font-size: 23px;
+}
+
+.quiz-card-heading p {
+    margin: 0;
+    color: #718397;
+    font-size: 14px;
+}
+
+/* SELECTED STUDY MATERIAL */
+
+.selected-material {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 17px;
+    margin-bottom: 28px;
+    background: #f0f6fb;
+    border: 1px solid #e0eaf2;
+    border-radius: 12px;
+}
+
+.selected-material > span {
+    font-size: 27px;
+}
+
+.selected-material h3 {
+    margin: 0 0 5px;
+    color: #17496d;
+    font-size: 15px;
+}
+
+.selected-material p {
+    margin: 0;
+    color: #718397;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* FORM FIELDS */
+
+.quiz-setup-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 23px;
+}
+
+.quiz-setup-card .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.quiz-setup-card label {
+    color: #234d6b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.quiz-setup-card select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #d5e2ec;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #34546d;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.quiz-setup-card select:focus {
+    border-color: #2878a7;
+    box-shadow: 0 0 0 3px rgba(40, 120, 167, 0.10);
+}
+
+/* GENERATE QUIZ BUTTON */
+
+.generate-quiz-button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 10px;
+    background: #06466d;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.generate-quiz-button:hover {
+    background: #075982;
+    transform: translateY(-1px);
+}
+
+/* FOOTER */
+
+.quiz-footer {
+    margin-top: 25px;
+    text-align: center;
+    color: #8193a3;
+    font-size: 12px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 650px) {
+
+    .quiz-page {
+        padding: 25px 14px;
+    }
+
+    .quiz-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .quiz-header h1 {
+        font-size: 24px;
+    }
+
+    .quiz-setup-card {
+        margin: 25px auto;
+        padding: 23px 18px;
+    }
+
+}
+
+
+/* =================================================
+   QUIZ QUESTIONS AND OPTIONS
+================================================= */
+
+.quiz-question {
+    margin: 12px 0;
+    padding: 18px;
+    background: #f7fafd;
+    border: 1px solid #e0eaf2;
+    border-radius: 12px;
+}
+
+.quiz-question h3 {
+    margin: 0 0 22px;
+    color: #17496d;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.quiz-setup-card hr {
+    margin: 10px 0;
+}
+
+.quiz-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.quiz-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 15px;
+    background: #ffffff;
+    border: 1px solid #dce8f1;
+    border-radius: 9px;
+    color: #34546d;
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.quiz-option input {
+    margin-top: 3px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.quiz-option:hover {
+    border-color: #2878a7;
+    background: #f0f7fc;
+}
+
+.quiz-question hr {
+    margin-top: 20px;
+}
+
+.quiz-info {
+    display: flex;
+    gap: 35px;
+    flex-wrap: wrap;
+    margin: 20px 0 25px;
+    padding: 16px 20px;
+    background: #f3f7fa;
+    border-radius: 10px;
+}
+
+.quiz-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.quiz-info-item span {
+    color: #718096;
+    font-size: 13px;
+}
+
+.quiz-info-item strong {
+    color: #244c68;
+    font-size: 14px;
+}
+
+.quiz-navigation {
+    display: flex;
+    justify-content: flex-end;
+    margin: 15px 0 20px;
+}
+
+.quiz-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.quiz-title-row h2 {
+    margin: 0;
+}
+
+.quiz-title-row .quiz-navigation {
+    margin: 0;
+}
+
+/* =================================================
+   QUIZ RESULT PAGE
+================================================= */
+
+.quiz-result-heading {
+    text-align: center;
+    padding: 25px 20px;
+    margin-bottom: 25px;
+    background: #f0f7fc;
+    border: 1px solid #dceaf4;
+    border-radius: 14px;
+}
+
+.quiz-result-heading h2 {
+    color: #17496d;
+    font-size: 24px;
+    margin: 0 0 15px;
+}
+
+.quiz-result-heading h1 {
+    color: #1877a8;
+    font-size: 42px;
+    margin: 10px 0;
+}
+
+.quiz-result-heading p {
+    color: #718096;
+    font-size: 14px;
+    margin: 8px 0 0;
+}
+
+.quiz-setup-card > h2 {
+    color: #17496d;
+    margin: 25px 0 18px;
+}
+
+.quiz-answer-correct,
+.quiz-answer-wrong,
+.quiz-correct-answer {
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 12px 0;
+}
+
+.quiz-answer-correct {
+    color: #187044;
+    background: #eaf7ef;
+    border: 1px solid #c9ead5;
+}
+
+.quiz-answer-wrong {
+    color: #b42318;
+    background: #fff0ef;
+    border: 1px solid #f4d0cd;
+}
+
+.quiz-correct-answer {
+    color: #187044;
+    background: #eaf7ef;
+    border: 1px solid #c9ead5;
+}
+
+.quiz-explanation {
+    color: #52677a;
+    background: #f3f7fa;
+    padding: 14px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-top: 16px;
+}
+
+.quiz-result-heading + hr {
+    margin: 25px 0;
+}
+
+/* MOBILE RESULT PAGE */
+
+@media (max-width: 600px) {
+
+    .quiz-result-heading {
+        padding: 20px 12px;
+    }
+
+    .quiz-result-heading h1 {
+        font-size: 34px;
+    }
+
+    .quiz-result-heading h2 {
+        font-size: 21px;
+    }
+
+    .quiz-answer-correct,
+    .quiz-answer-wrong,
+    .quiz-correct-answer,
+    .quiz-explanation {
+        font-size: 13px;
+    }
+
+}
+
+
+/* MOBILE VIEW */
+
+@media (max-width: 600px) {
+    .quiz-options {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =================================================
+   MY PROGRESS PAGE HEADER
+================================================= */
+
+.my-progress-page .progress-page-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 0 12px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.my-progress-page .progress-page-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 3px;
+}
+
+.my-progress-page .progress-page-brand .dashboard-logo {
+    margin-bottom: 3px;
+}
+
+.my-progress-page .progress-page-brand .dashboard-brand-text h1 {
+    margin: 0;
+    color: #123b78;
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+}
+
+.my-progress-page .progress-page-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin: 20px 0 24px;
+}
+
+.my-progress-page .progress-page-title h2 {
+    margin: 0;
+    color: #123b78;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.my-progress-page .progress-dashboard-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #2457a6;
+    color: white;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.my-progress-page .progress-dashboard-button:hover {
+    background: #123b78;
+}
+
+@media (max-width: 600px) {
+    .my-progress-page .progress-page-title {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* MY PROGRESS TITLE AND BUTTON */
+
+.my-progress-page .progress-page-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 12px;
+}
+
+.my-progress-page .progress-page-title h2 {
+    margin: 0;
+}
+
+.my-progress-page .progress-dashboard-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #2457a6;
+    color: white;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.my-progress-page .progress-dashboard-button:hover {
+    background: #123b78;
+}
+
+@media (max-width: 600px) {
+    .my-progress-page .progress-page-title {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* CLICKABLE PDF NAME IN MY PROGRESS */
+
+.progress-material-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #123b78;
+    font-size: inherit;
+    font-weight: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.progress-material-link:hover {
+    color: #008f75;
+    text-decoration: underline;
+}
+
+
+/* =====================================
+   COMMON FLASH MESSAGES
+===================================== */
+
+.flash-container {
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(90%, 500px);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.flash-message {
+    padding: 13px 18px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.10);
+    opacity: 1;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.flash-message.success {
+    background: #e9f8ee;
+    color: #218044;
+    border: 1px solid #c7ead3;
+}
+
+.flash-message.info {
+    background: #eaf3ff;
+    color: #2563a8;
+    border: 1px solid #c9def8;
+}
+
+.flash-message.warning {
+    background: #fff4e5;
+    color: #80520b;
+    border: 1px solid #f2d6a8;
+}
+
+.flash-message.error,
+.flash-message.danger {
+    background: #fdecec;
+    color: #b42318;
+    border: 1px solid #f5c6c6;
+}
+
+.flash-message.hide {
+    opacity: 0;
+    transform: translateY(-10px);
 }

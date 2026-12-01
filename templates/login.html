@@ -161,7 +161,27 @@
             border-color: #7c68ed;
 
             box-shadow:
-                0 0 0 3px rgba(124, 104, 237, 0.12);
+                0 0 0 3px #7c68ed1f;
+        }
+
+        .forgot-password-link {
+            display: block;
+
+            margin-top: -8px;
+            margin-bottom: 18px;
+
+            text-align: right;
+
+            color: #6855f5;
+
+            font-size: 14px;
+            font-weight: 600;
+
+            text-decoration: none;
+        }
+
+        .forgot-password-link:hover {
+            text-decoration: underline;
         }
 
         .login-button {
@@ -207,18 +227,26 @@
 
         .message {
             margin-top: 18px;
-
             padding: 11px 14px;
-
             border-radius: 10px;
-
-            background: #fff0f0;
-
-            color: #c0392b;
-
             font-size: 14px;
-
             text-align: center;
+        }
+
+        .message.info {
+            background: #eaf3ff !important;
+            color: #2563a8 !important;
+        }
+
+        .message.success {
+            background: #e9f8ee !important;
+            color: #218044 !important;
+        }
+
+        .message.error,
+        .message.message {
+            background: #fff0f0 !important;
+            color: #c0392b !important;
         }
 
         .register-text {
@@ -339,6 +367,13 @@
 
             </div>
 
+            <a
+                href="{{ url_for('forgot_password') }}"
+                class="forgot-password-link"
+            >
+                Forgot Password?
+            </a>
+
 
             <button
                 type="submit"
@@ -350,22 +385,7 @@
         </form>
 
 
-        {% with messages = get_flashed_messages() %}
-
-            {% if messages %}
-
-                {% for message in messages %}
-
-                    <div class="message">
-                        {{ message }}
-                    </div>
-
-                {% endfor %}
-
-            {% endif %}
-
-        {% endwith %}
-
+        {% include '_flash_messages.html' %}
 
         <p class="register-text">
             Don't have an account?
@@ -385,6 +405,7 @@
     </div>
 
 </div>
+<script src="{{ url_for('static', filename='flash_messages.js') }}"></script>
 
 </body>
 

@@ -1,0 +1,536 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Study Materials - StudyMate AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* HEADER */
+
+        .dashboard-header {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 145px;
+            padding-top: 20px;
+        }
+
+        .dashboard-brand {
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .dashboard-brand-text {
+            text-align: center;
+        }
+
+        .existing-materials-button.back-button {
+            position: absolute;
+            top: 200px;
+            right: 0;
+        }
+
+        /* SEARCH */
+
+        .material-search-wrapper {
+            max-width: 480px;
+            margin: 25px auto 30px;
+            position: relative;
+        }
+
+        .material-search-wrapper input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 15px 20px 15px 48px;
+            border: 1px solid #cbdbea;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #064477;
+            font-size: 15px;
+            outline: none;
+            box-shadow: 0 5px 18px rgba(20, 70, 110, 0.07);
+            transition: 0.25s ease;
+        }
+
+        .material-search-wrapper input:focus {
+            border-color: #008f75;
+            box-shadow: 0 0 0 3px rgba(0, 143, 117, 0.12);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 17px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 19px;
+            color: #56809f;
+            pointer-events: none;
+        }
+
+        /* TWO-COLUMN MATERIAL GRID */
+
+        .saved-materials-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+            align-items: stretch;
+        }
+
+        .material-card {
+            min-width: 0;
+            margin-bottom: 0;
+            min-height: 230px;
+        }
+
+        .material-card .existing-materials-heading {
+            min-width: 0;
+            align-items: flex-start;
+        }
+
+        .material-card .existing-materials-heading > div:last-child {
+            min-width: 0;
+        }
+
+        .material-card .material-name {
+            overflow-wrap: anywhere;
+        }
+
+        .material-card .existing-materials-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 22px;
+        }
+
+        /* MANAGE MENU */
+
+        .material-menu {
+            position: relative;
+        }
+
+        .material-menu summary {
+            list-style: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 17px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid #b8d9d6;
+            color: #064477;
+            font-weight: 600;
+            transition: 0.2s ease;
+        }
+
+        .material-menu summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .material-menu summary:hover {
+            background: #e6f8f4;
+        }
+
+        .menu-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 12px;
+            min-width: 165px;
+            border: 1px solid #d2e6e5;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 6px 18px rgba(20, 70, 110, 0.08);
+        }
+
+        .menu-action {
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 8px;
+            background: #edf6fb;
+            color: #064477;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .menu-action:hover {
+            background: #dceff5;
+        }
+
+        .delete-action {
+            color: #c0392b;
+            background: #fff0ef;
+        }
+
+        .delete-action:hover {
+            background: #ffe0dd;
+        }
+
+        /* HIDDEN RENAME FORM */
+
+        .rename-form {
+            display: none;
+            margin-top: 12px;
+            padding: 13px;
+            border-radius: 10px;
+            background: #f4fbfa;
+            border: 1px solid #cce6e1;
+        }
+
+        .rename-form.show {
+            display: block;
+        }
+
+        .rename-form label {
+            display: block;
+            margin-bottom: 8px;
+            color: #064477;
+            font-weight: 600;
+        }
+
+        .rename-form input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            border: 1px solid #cbdbea;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .rename-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .rename-buttons button {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .rename-confirm {
+            background: #008f75;
+            color: white;
+        }
+
+        .rename-cancel {
+            background: #e8eef3;
+            color: #064477;
+        }
+
+        /* EMPTY STATE */
+
+        .no-materials-card {
+            margin-top: 20px;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 850px) {
+
+            .saved-materials-list {
+                grid-template-columns: 1fr;
+            }
+
+            .material-card {
+                min-height: auto;
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .dashboard-header {
+                min-height: 175px;
+            }
+
+            .existing-materials-button.back-button {
+                top: 120px;
+                right: 0;
+            }
+
+            .material-card .existing-materials-info {
+                align-items: flex-start;
+            }
+
+        }
+
+    </style>
+</head>
+
+<body class="dashboard-page">
+
+<div class="dashboard-container">
+
+    <!-- HEADER -->
+
+    <div class="dashboard-header">
+
+        <div class="dashboard-brand">
+
+            <div class="dashboard-logo">🎓</div>
+
+            <div class="dashboard-brand-text">
+                <h1>StudyMate AI</h1>
+                <p>My Study Materials</p>
+            </div>
+
+        </div>
+
+        <a href="{{ url_for('dashboard') }}"
+           class="existing-materials-button back-button">
+            ← Back to Dashboard
+        </a>
+
+    </div>
+
+    <!-- PAGE INTRODUCTION -->
+
+    <div class="dashboard-intro">
+        <h2>Your Saved PDFs 📚</h2>
+        <p>Manage, rename, delete and open your study materials.</p>
+    </div>
+
+    {% if study_materials %}
+
+    <!-- SEARCH -->
+
+    <div class="material-search-wrapper">
+
+        <span class="search-icon">🔍</span>
+
+        <input
+            type="text"
+            id="materialSearch"
+            placeholder="Search your study materials..."
+            oninput="searchMaterials()">
+
+    </div>
+
+    <!-- MATERIALS GRID -->
+
+    <div class="saved-materials-list" id="materialsList">
+
+        {% for material in study_materials %}
+
+        <div class="existing-materials-card dashboard-option-card material-card">
+
+            <div class="existing-materials-heading">
+
+                <div class="existing-materials-icon">📄</div>
+
+                <div>
+                    <h2 class="material-name">
+                        {{ material.original_filename }}
+                    </h2>
+
+                    <p>
+                        Uploaded: {{ material.uploaded_at }}
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="existing-materials-info">
+
+                <!-- OPEN PDF -->
+
+                <form action="{{ url_for('select_material', material_id=material.material_id) }}"
+                      method="POST">
+
+                    <button type="submit"
+                            class="existing-materials-button">
+                        Open Study Material →
+                    </button>
+
+                </form>
+
+                <!-- MANAGE PDF MENU -->
+
+                <div class="material-menu">
+
+                    <details>
+
+                        <summary>
+                            Manage PDF <span>⋮</span>
+                        </summary>
+
+                        <div class="menu-options">
+
+                            <!-- RENAME OPTION -->
+
+                            <button type="button"
+                                    class="menu-action"
+                                    onclick="toggleRename(this)">
+                                ✏️ Rename PDF
+                            </button>
+
+                            <!-- DELETE OPTION -->
+
+                            <form
+                                action="{{ url_for('delete_material', material_id=material.material_id) }}"
+                                method="POST"
+                                onsubmit="return confirm('Are you sure you want to permanently delete this PDF and its study progress?');">
+
+                                <button type="submit"
+                                        class="menu-action delete-action">
+                                    🗑️ Delete PDF
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </details>
+
+                    <!-- RENAME FORM -->
+
+                    <form
+                        class="rename-form"
+                        action="{{ url_for('rename_material', material_id=material.material_id) }}"
+                        method="POST">
+
+                        <label>Enter new PDF name</label>
+
+                        <input
+                            type="text"
+                            name="new_name"
+                            value="{{ material.original_filename }}"
+                            maxlength="255"
+                            required>
+
+                        <div class="rename-buttons">
+
+                            <button type="submit"
+                                    class="rename-confirm">
+                                OK
+                            </button>
+
+                            <button type="button"
+                                    class="rename-cancel"
+                                    onclick="closeRename(this)">
+                                Cancel
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p id="noSearchResults"
+       style="display: none; text-align: center;">
+        No matching PDFs found.
+    </p>
+
+    {% else %}
+
+    <div class="existing-materials-card dashboard-option-card no-materials-card">
+
+        <h2>No Study Materials Yet</h2>
+
+        <p>Upload a PDF from your dashboard to get started.</p>
+
+        <a href="{{ url_for('dashboard') }}"
+           class="existing-materials-button">
+            Upload PDF →
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+
+    // SEARCH MATERIALS
+
+    function searchMaterials() {
+
+        const searchInput = document.getElementById("materialSearch");
+
+        if (!searchInput) return;
+
+        const searchValue = searchInput.value.toLowerCase();
+
+        const cards = document.querySelectorAll(".material-card");
+
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+
+            const name = card.querySelector(".material-name")
+                              .textContent.toLowerCase();
+
+            if (name.includes(searchValue)) {
+                card.style.display = "";
+                visibleCount++;
+            } else {
+                card.style.display = "none";
+            }
+
+        });
+
+        document.getElementById("noSearchResults").style.display =
+            visibleCount === 0 ? "block" : "none";
+    }
+
+
+    // SHOW RENAME FORM
+
+    function toggleRename(button) {
+
+        const menu = button.closest(".material-menu");
+        const form = menu.querySelector(".rename-form");
+        const details = menu.querySelector("details");
+
+        form.classList.add("show");
+        details.open = false;
+
+        form.querySelector("input").focus();
+    }
+
+
+    // HIDE RENAME FORM
+
+    function closeRename(button) {
+
+        const form = button.closest(".rename-form");
+
+        form.classList.remove("show");
+
+    }
+
+</script>
+
+</body>
+</html>

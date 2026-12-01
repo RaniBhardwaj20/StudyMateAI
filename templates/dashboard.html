@@ -1,157 +1,142 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Dashboard - StudyMate AI</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
 
-</head>
+    <style>
 
+        /* VIEW DETAILED PROGRESS BUTTON */
+
+        .dashboard-progress-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+            padding: 11px 22px;
+            border: none;
+            border-radius: 9px;
+            background: #123b78;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: 0.2s ease;
+        }
+
+        .dashboard-progress-button:hover {
+            background: #0d2e60;
+            transform: translateY(-1px);
+        }
+
+    </style>
+
+</head>
 
 <body class="dashboard-page">
 
+{% include '_flash_messages.html' %}
 
-    <div class="dashboard-container">
+<div class="dashboard-container">
 
+    <!-- HEADER -->
 
-        <!-- =========================================
-             DASHBOARD HEADER
-        ========================================== -->
+    <div class="dashboard-header">
 
-        <div class="dashboard-header">
+        <div class="dashboard-brand">
 
-            <div class="dashboard-brand">
+            <div class="dashboard-logo">🎓</div>
 
-                <div class="dashboard-logo">
-                    🎓
-                </div>
-
-                <div class="dashboard-brand-text">
-
-                    <h1>
-                        StudyMate AI
-                    </h1>
-
-                    <p>
-                        Welcome {{ user_name }}!
-                    </p>
-
-                </div>
-
+            <div class="dashboard-brand-text">
+                <h1>StudyMate AI</h1>
+                <p>Welcome {{ user_name }}</p>
             </div>
 
+        </div>
 
-            <!-- THREE DOT MENU -->
+        <div class="dashboard-menu">
 
-            <div class="dashboard-menu">
+            <button
+                type="button"
+                class="menu-button"
+                onclick="toggleMenu()"
+                aria-label="Open menu">
+                ⋮
+            </button>
 
-                <button
-                    type="button"
-                    class="menu-button"
-                    onclick="toggleMenu()"
-                    aria-label="Open menu"
-                >
-                    ⋮
-                </button>
+            <div id="dashboard-menu" class="menu-dropdown">
 
-
-                <div
-                    id="dashboard-menu"
-                    class="menu-dropdown"
-                >
-
-                    <a href="{{ url_for('account') }}">
-                        👤 My Account
-                    </a>
-
-                    <a href="#">
-                        ℹ️ About StudyMate AI
-                    </a>
-
-                    <a href="{{ url_for('logout') }}">
-                        🚪 Logout
-                    </a>
-
-                </div>
+                <a href="{{ url_for('account') }}">👤 My Account</a>
+                <a href="#">ℹ️ About StudyMate AI</a>
+                <a href="{{ url_for('logout') }}">🚪 Logout</a>
 
             </div>
 
         </div>
 
-
-        <!-- =========================================
-             DASHBOARD SUBTITLE
-        ========================================== -->
-
-        <div class="dashboard-intro">
-
-            <h2>
-                Your Study Dashboard
-            </h2>
-
-            <p>
-                Manage your study materials and track your learning progress.
-            </p>
-
-        </div>
+    </div>
 
 
-        <!-- =========================================
-             UPLOAD NEW STUDY MATERIAL
-        ========================================== -->
+    <!-- DASHBOARD INTRO -->
 
-        <div class="upload-card">
+    <div class="dashboard-intro">
 
+        <h2>Your Study Dashboard</h2>
+
+        <p>
+            Manage your study materials and track your learning progress.
+        </p>
+
+    </div>
+
+
+    <!-- BEFORE PDF UPLOAD -->
+
+    {% if not current_pdf %}
+
+    <div class="dashboard-options-grid">
+
+        <!-- UPLOAD NEW MATERIAL -->
+
+        <div class="upload-card dashboard-option-card">
 
             <div class="upload-heading">
 
                 <div class="upload-title-row">
 
-                    <div class="upload-main-icon">
-                        📚
-                    </div>
+                    <div class="upload-main-icon">📚</div>
 
                     <div>
-
-                        <h2>
-                            Upload New Study Material
-                        </h2>
+                        <h2>Upload New Study Material</h2>
 
                         <p>
-                            Upload a PDF and start learning with
-                            StudyMate AI.
+                            Upload a PDF and start learning with StudyMate AI.
                         </p>
-
                     </div>
 
                 </div>
 
             </div>
-
 
             <form
                 action="{{ url_for('upload') }}"
                 method="POST"
                 enctype="multipart/form-data"
                 class="upload-form"
-                id="upload-form"
-            >
+                id="upload-form">
 
                 <label
                     for="pdf-file"
-                    class="feature-button select-button"
-                >
+                    class="feature-button select-button">
                     📄 Select PDF
                 </label>
-
 
                 <input
                     type="file"
@@ -159,19 +144,13 @@
                     name="pdf_file"
                     accept=".pdf"
                     hidden
-                    required
-                >
+                    required>
 
-
-                <span id="file-name">
-                    No file selected
-                </span>
-
+                <span id="file-name">No file selected</span>
 
                 <button
                     type="submit"
-                    class="feature-button upload-button"
-                >
+                    class="feature-button upload-button">
                     Upload PDF
                 </button>
 
@@ -180,267 +159,402 @@
         </div>
 
 
-        <!-- =========================================
-             STATISTICS
-        ========================================== -->
+        <!-- EXISTING STUDY MATERIALS -->
 
-        <div class="stats-grid">
+        <div class="existing-materials-card dashboard-option-card">
 
+            <div class="existing-materials-heading">
 
-            <!-- OVERALL PROGRESS -->
-
-            <div class="stat-card">
-
-                <div class="stat-icon">
-                    📊
-                </div>
-
-                <h2>
-                    Overall Progress
-                </h2>
-
-                <div class="progress-value">
-                    {{ overall_progress }}%
-                </div>
-
-                <div class="progress-bar">
-
-                    <div
-                        class="progress-fill"
-                        style="width: {{ overall_progress }}%;"
-                    ></div>
-
-                </div>
-
-                <p>
-                    Your overall learning progress
-                </p>
-
-            </div>
-
-
-            <!-- QUIZ PERFORMANCE -->
-
-            <div class="stat-card">
-
-                <div class="stat-icon">
-                    📝
-                </div>
-
-                <h2>
-                    Quiz Performance
-                </h2>
-
-                <div class="stat-number">
-                    {{ quiz_count }}
-                </div>
-
-                <p>
-                    Quizzes completed
-                </p>
-
-                <div class="small-stat-row">
-
-                    <span>
-                        ✅ {{ correct_answers }} Correct
-                    </span>
-
-                    <span>
-                        ❌ {{ wrong_answers }} Wrong
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- STUDY MATERIALS -->
-
-            <div class="stat-card">
-
-                <div class="stat-icon">
-                    📚
-                </div>
-
-                <h2>
-                    Study Materials
-                </h2>
-
-                <div class="stat-number">
-                    {{ material_count }}
-                </div>
-
-                <p>
-                    PDFs uploaded
-                </p>
-
-            </div>
-
-
-            <!-- AI TUTOR -->
-
-            <div class="stat-card">
-
-                <div class="stat-icon">
-                    🤖
-                </div>
-
-                <h2>
-                    AI Tutor Activity
-                </h2>
-
-                <div class="stat-number">
-                    {{ tutor_count }}
-                </div>
-
-                <p>
-                    Questions asked
-                </p>
-
-            </div>
-
-
-        </div>
-
-
-        <!-- =========================================
-             RECENT ACTIVITY
-        ========================================== -->
-
-        <div class="recent-activity-card">
-
-            <div class="recent-heading">
-
-                <div class="recent-icon">
-                    🕒
-                </div>
+                <div class="existing-materials-icon">📂</div>
 
                 <div>
-
-                    <h2>
-                        Recent Study Activity
-                    </h2>
+                    <h2>Existing Study Materials</h2>
 
                     <p>
-                        Your recent learning activity will appear here.
+                        Open your previously uploaded PDFs and continue learning.
                     </p>
-
                 </div>
 
             </div>
 
+            <div class="existing-materials-info">
 
-            <div class="activity-empty">
+                <div class="existing-materials-count">
+                    📚 {{ material_count }} Saved PDFs
+                </div>
 
-                <span>
-                    📖
-                </span>
-
-                <p>
-                    Keep studying to build your activity history.
-                </p>
+                <a
+                    href="{{ url_for('my_study_materials') }}"
+                    class="existing-materials-button">
+                    View Study Materials →
+                </a>
 
             </div>
 
         </div>
 
+    </div>
+
+    {% endif %}
+
+
+    <!-- AFTER PDF UPLOAD -->
+
+    {% if current_pdf %}
+
+    <div class="upload-card current-pdf-card">
+
+        <div class="upload-heading">
+
+            <div class="upload-title-row">
+
+                <div class="upload-main-icon">📄</div>
+
+                <div>
+                    <h2>Current Study Material</h2>
+
+                    <p class="current-pdf-name">
+                        {{ current_pdf }}
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="current-pdf-actions">
+
+            <span class="pdf-ready-status">
+                ✓ PDF Ready
+            </span>
+
+            <form
+                action="{{ url_for('replace') }}"
+                method="POST"
+                enctype="multipart/form-data"
+                class="replace-form"
+                id="replace-pdf-form">
+
+                <label
+                    for="replace-pdf-file"
+                    class="feature-button replace-button">
+                    🔄 Replace PDF
+                </label>
+
+                <input
+                    type="file"
+                    id="replace-pdf-file"
+                    name="pdf_file"
+                    accept=".pdf"
+                    hidden
+                    required>
+
+                <input
+                    type="hidden"
+                    name="replace_option"
+                    id="replace-option">
+
+            </form>
+
+            <form
+                action="{{ url_for('clear_pdf') }}"
+                method="POST">
+
+                <button
+                    type="submit"
+                    class="feature-button remove-button">
+                    🗑️ Remove PDF
+                </button>
+
+            </form>
+
+        </div>
 
     </div>
 
 
-    <!-- =========================================
-         DASHBOARD JAVASCRIPT
-    ========================================== -->
+    <!-- AI FEATURES -->
 
-    <script>
+    <div class="study-features-grid">
 
-        /* -----------------------------------------
-           PDF FILE NAME
-        ------------------------------------------ */
+        <div class="study-feature-card tutor-feature">
 
-        const pdfFile =
-            document.getElementById("pdf-file");
+            <div class="study-feature-icon">🤖</div>
 
-        const fileName =
-            document.getElementById("file-name");
+            <div class="study-feature-content">
 
+                <h2>AI Tutor</h2>
 
-        if (pdfFile && fileName) {
+                <p>
+                    Ask questions and get answers from your study material.
+                </p>
 
-            pdfFile.addEventListener(
-                "change",
-                function () {
+                <a
+                    href="{{ url_for('ask_question') }}"
+                    class="study-feature-button">
+                    Ask AI Tutor →
+                </a>
 
-                    if (this.files.length > 0) {
+            </div>
 
-                        fileName.textContent =
-                            this.files[0].name;
-
-                    } else {
-
-                        fileName.textContent =
-                            "No file selected";
-
-                    }
-
-                }
-            );
-
-        }
+        </div>
 
 
-        /* -----------------------------------------
-           THREE DOT MENU
-        ------------------------------------------ */
+        <div class="study-feature-card summary-feature">
 
-        function toggleMenu() {
+            <div class="study-feature-icon">📄</div>
 
-            const menu =
-                document.getElementById(
-                    "dashboard-menu"
+            <div class="study-feature-content">
+
+                <h2>AI Summary</h2>
+
+                <p>
+                    Generate a simple and easy-to-understand summary.
+                </p>
+
+                <a
+                    href="{{ url_for('summary') }}"
+                    class="study-feature-button">
+                    Generate Summary →
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <div class="study-feature-card quiz-feature">
+
+            <div class="study-feature-icon">📝</div>
+
+            <div class="study-feature-content">
+
+                <h2>Generate Quiz</h2>
+
+                <p>
+                    Test your knowledge with questions from your PDF.
+                </p>
+
+                <a href="{{ url_for('quiz') }}" class="study-feature-button">
+                    Generate Quiz →
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <div class="study-feature-card questions-feature">
+
+            <div class="study-feature-icon">❓</div>
+
+            <div class="study-feature-content">
+
+                <h2>Important Questions</h2>
+
+                <p>
+                    Find important questions from your study material.
+                </p>
+
+                <a href="{{ url_for('questions') }}" class="study-feature-button">
+                    View Questions →
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- MY PROGRESS -->
+
+    <div class="recent-activity-card progress-dashboard-card">
+
+        <div class="recent-heading">
+
+            <div class="recent-icon">📊</div>
+
+            <div>
+                <h2>My Progress</h2>
+
+                <p>
+                    {% if progress_scope == "selected" %}
+                        Track your learning progress for this PDF.
+                    {% else %}
+                        Track your overall learning activity across all PDFs.
+                    {% endif %}
+                </p>
+            </div>
+
+        </div>
+
+
+        
+        
+        <div class="progress-dashboard-grid">
+
+            <div class="progress-item">
+                <span class="progress-item-icon">📈</span>
+                <strong>{{ overall_progress }}%</strong>
+                <span>
+                    {% if progress_scope == "selected" %}
+                        PDF Progress
+                    {% else %}
+                        Overall Progress
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="progress-item">
+                <span class="progress-item-icon">📝</span>
+                <strong>{{ quiz_count }}</strong>
+                <span>Quizzes Completed</span>
+            </div>
+
+            <div class="progress-item">
+                <span class="progress-item-icon">🤖</span>
+                <strong>{{ tutor_count }}</strong>
+                <span>Questions Asked</span>
+            </div>
+
+            {% if progress_scope == "selected" %}
+
+            <div class="progress-item">
+                <span class="progress-item-icon">📄</span>
+                <strong>
+                    {{ "Completed" if summary_completed else "Pending" }}
+                </strong>
+                <span>AI Summary</span>
+            </div>
+
+            <div class="progress-item">
+                <span class="progress-item-icon">❓</span>
+                <strong>
+                    {{ "Completed" if questions_completed else "Pending" }}
+                </strong>
+                <span>Important Questions</span>
+            </div>
+
+            {% else %}
+
+            <div class="progress-item">
+                <span class="progress-item-icon">📚</span>
+                <strong>{{ material_count }}</strong>
+                <span>Study Materials</span>
+            </div>
+
+            {% endif %}
+
+        </div>
+
+
+        <a href="{{ detailed_progress_url }}"
+            class="dashboard-progress-button">
+
+            {% if progress_scope == "selected" %}
+                View Detailed Progress Report →
+            {% else %}
+                View Detailed Progress →
+            {% endif %}
+
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+    const pdfFile = document.getElementById("pdf-file");
+    const fileName = document.getElementById("file-name");
+
+    if (pdfFile && fileName) {
+
+        pdfFile.addEventListener("change", function () {
+
+            if (this.files.length > 0) {
+                fileName.textContent = this.files[0].name;
+            } else {
+                fileName.textContent = "No file selected";
+            }
+
+        });
+
+    }
+
+
+    const replacePdfFile =
+        document.getElementById("replace-pdf-file");
+
+    const replacePdfForm =
+        document.getElementById("replace-pdf-form");
+
+    const replaceOption =
+        document.getElementById("replace-option");
+
+    if (replacePdfFile && replacePdfForm && replaceOption) {
+
+        replacePdfFile.addEventListener("change", function () {
+
+            if (this.files.length > 0) {
+
+                const keepOldPDF = confirm(
+                    "Do you want to keep the old PDF in My Study Materials?\n\n" +
+                    "Click OK to keep the old PDF.\n" +
+                    "Click Cancel to remove the old PDF."
                 );
 
-            menu.classList.toggle("show");
-
-        }
-
-
-        /* -----------------------------------------
-           CLOSE MENU WHEN CLICKING OUTSIDE
-        ------------------------------------------ */
-
-        document.addEventListener(
-            "click",
-            function (event) {
-
-                const menu =
-                    document.getElementById(
-                        "dashboard-menu"
-                    );
-
-                const button =
-                    document.querySelector(
-                        ".menu-button"
-                    );
-
-
-                if (
-                    menu &&
-                    button &&
-                    !menu.contains(event.target) &&
-                    !button.contains(event.target)
-                ) {
-
-                    menu.classList.remove("show");
-
+                if (keepOldPDF) {
+                    replaceOption.value = "keep";
+                } else {
+                    replaceOption.value = "remove";
                 }
 
+                replacePdfForm.submit();
             }
-        );
 
-    </script>
+        });
 
+    }
+
+
+    function toggleMenu() {
+
+        const menu =
+            document.getElementById("dashboard-menu");
+
+        menu.classList.toggle("show");
+
+    }
+
+
+    document.addEventListener("click", function (event) {
+
+        const menu =
+            document.getElementById("dashboard-menu");
+
+        const button =
+            document.querySelector(".menu-button");
+
+        if (
+            menu &&
+            button &&
+            !menu.contains(event.target) &&
+            !button.contains(event.target)
+        ) {
+            menu.classList.remove("show");
+        }
+
+    });
+
+</script>
+<script src="{{ url_for('static', filename='flash_messages.js') }}"></script>
 
 </body>
-
 </html>
