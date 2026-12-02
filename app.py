@@ -1162,7 +1162,6 @@ def register():
     return render_template("register.html")
 
 
-
 # ============================================================
 # DASHBOARD
 # ============================================================
@@ -1265,7 +1264,6 @@ def dashboard():
 
             material_id = active_material["material_id"]
 
-            # Get Summary and Important Questions status
             cursor.execute(
                 """
                 SELECT
@@ -1348,7 +1346,6 @@ def dashboard():
 
             progress_scope = "selected"
 
-            # Direct link to this PDF's detailed report
             detailed_progress_url = url_for(
                 "progress_report",
                 material_id=material_id,
@@ -1361,7 +1358,6 @@ def dashboard():
 
         else:
 
-            # Quiz statistics across all PDFs
             cursor.execute(
                 """
                 SELECT
@@ -1389,7 +1385,6 @@ def dashboard():
             correct_answers = quiz_result["correct_answers"]
             wrong_answers = quiz_result["wrong_answers"]
 
-            # AI Tutor questions across all PDFs
             cursor.execute(
                 """
                 SELECT COUNT(*) AS tutor_count
@@ -1407,7 +1402,6 @@ def dashboard():
             tutor_result = cursor.fetchone()
             tutor_count = tutor_result["tutor_count"]
 
-            # Calculate overall quiz accuracy
             total_quiz_questions = (
                 correct_answers + wrong_answers
             )
@@ -1426,24 +1420,154 @@ def dashboard():
 
             progress_scope = "overall"
 
-            # Account-wide progress page
             detailed_progress_url = url_for("my_progress")
 
         # =========================================
-        # 6. CLOSE DATABASE CONNECTION
+        # 6. ACCOUNT-WIDE SUMMARY AND QUESTION COUNTS
+        # =========================================
+
+        cursor.execute(
+            """
+            SELECT
+
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN mp.summary_completed = 1
+                            THEN 1
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS summaries_count,
+
+                COALESCE(
+                    SUM(
+                        CASE
+                            WHEN mp.questions_completed = 1
+                            THEN 1
+                            ELSE 0
+                        END
+                    ),
+                    0
+                ) AS questions_count
+
+            FROM study_materials sm
+
+            LEFT JOIN material_progress mp
+                ON sm.material_id = mp.material_id
+
+            WHERE sm.user_id = %s
+            """,
+            (user_id,)
+        )
+
+        study_progress_result = cursor.fetchone()
+
+        summaries_count = study_progress_result[
+            "summaries_count"
+        ]
+
+        questions_count = study_progress_result[
+            "questions_count"
+        ]
+
+        # =========================================
+        # 7. ACCOUNT-WIDE QUIZ STATISTICS
+        # =========================================
+
+        cursor.execute(
+            """
+            SELECT
+                COUNT(*) AS overall_quiz_count,
+
+                COALESCE(SUM(qa.score), 0)
+                    AS overall_correct_answers,
+
+                COALESCE(
+                    SUM(qa.total_questions - qa.score),
+                    0
+                ) AS overall_wrong_answers
+
+            FROM quiz_attempts qa
+
+            INNER JOIN study_materials sm
+                ON qa.material_id = sm.material_id
+
+            WHERE sm.user_id = %s
+            """,
+            (user_id,)
+        )
+
+        overall_quiz_result = cursor.fetchone()
+
+        overall_quiz_count = overall_quiz_result[
+            "overall_quiz_count"
+        ]
+
+        overall_correct_answers = overall_quiz_result[
+            "overall_correct_answers"
+        ]
+
+        overall_wrong_answers = overall_quiz_result[
+            "overall_wrong_answers"
+        ]
+
+        total_overall_quiz_questions = (
+            overall_correct_answers + overall_wrong_answers
+        )
+
+        if total_overall_quiz_questions > 0:
+
+            quiz_accuracy = round(
+                (
+                    overall_correct_answers /
+                    total_overall_quiz_questions
+                ) * 100
+            )
+
+        else:
+            quiz_accuracy = 0
+
+        # =========================================
+        # 8. ACCOUNT-WIDE AI TUTOR QUESTIONS
+        # =========================================
+
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS overall_tutor_count
+
+            FROM tutor_history th
+
+            INNER JOIN study_materials sm
+                ON th.material_id = sm.material_id
+
+            WHERE sm.user_id = %s
+            """,
+            (user_id,)
+        )
+
+        overall_tutor_result = cursor.fetchone()
+
+        overall_tutor_count = overall_tutor_result[
+            "overall_tutor_count"
+        ]
+
+        # =========================================
+        # 9. CLOSE DATABASE CONNECTION
         # =========================================
 
         cursor.close()
         connection.close()
 
         # =========================================
-        # 7. SET BACK DESTINATION
+        # 10. SET BACK DESTINATION
         # =========================================
 
         session["feature_return_url"] = url_for("dashboard")
 
         # =========================================
-        # 8. SHOW DASHBOARD
+        # 11. SHOW DASHBOARD
         # =========================================
 
         return render_template(
@@ -1467,6 +1591,13 @@ def dashboard():
             summary_completed=summary_completed,
             questions_completed=questions_completed,
 
+            # Account-wide statistics
+            summaries_count=summaries_count,
+            questions_count=questions_count,
+            overall_quiz_count=overall_quiz_count,
+            overall_tutor_count=overall_tutor_count,
+            quiz_accuracy=quiz_accuracy,
+
             detailed_progress_url=detailed_progress_url
         )
 
@@ -1480,6 +1611,7 @@ def dashboard():
         flash("Unable to load your dashboard.")
 
         return redirect(url_for("login"))
+
 
 # ============================================================
 # MY STUDY MATERIALS
@@ -1756,6 +1888,7 @@ def delete_material(material_id):
     return redirect(url_for("my_study_materials"))
 
 
+
 # ============================================================
 # UPLOAD PDF
 # ============================================================
@@ -1798,8 +1931,21 @@ def upload():
     try:
         file.save(file_path)
 
+        # Generate SHA-256 hash of the PDF
+        file_hash = hashlib.sha256()
+
+        with open(file_path, "rb") as pdf_file:
+            for chunk in iter(lambda: pdf_file.read(8192), b""):
+                file_hash.update(chunk)
+
+        file_hash = file_hash.hexdigest()
+
     except Exception as e:
         print("Upload error:", e)
+
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
         flash("Unable to upload the PDF.")
         return redirect(url_for("dashboard"))
 
@@ -1813,30 +1959,61 @@ def upload():
         flash("Unable to connect to the database.")
         return redirect(url_for("dashboard"))
 
+    duplicate_found = False
+
     try:
         cursor = connection.cursor()
 
-        query = """
-            INSERT INTO study_materials
-            (user_id, filename, original_filename)
-            VALUES (%s, %s, %s)
-        """
-
+        # Check whether this PDF already exists for this user
         cursor.execute(
-            query,
-            (
-                session["user_id"],
-                storage_filename,
-                original_filename
-            )
+            """
+            SELECT material_id, filename
+            FROM study_materials
+            WHERE user_id = %s AND file_hash = %s
+            LIMIT 1
+            """,
+            (session["user_id"], file_hash)
         )
 
-        new_material_id = cursor.lastrowid
+        existing_material = cursor.fetchone()
 
-        connection.commit()
+        if existing_material:
 
-        cursor.close()
-        connection.close()
+            # Use the existing PDF instead of creating another record
+            new_material_id = existing_material[0]
+            storage_filename = existing_material[1]
+
+            duplicate_found = True
+
+            connection.close()
+
+            # Delete the newly uploaded duplicate file
+            if os.path.exists(file_path):
+                os.remove(file_path)
+
+        else:
+
+            # Save new PDF information
+            cursor.execute(
+                """
+                INSERT INTO study_materials
+                (user_id, filename, original_filename, file_hash)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (
+                    session["user_id"],
+                    storage_filename,
+                    original_filename,
+                    file_hash
+                )
+            )
+
+            new_material_id = cursor.lastrowid
+
+            connection.commit()
+
+            cursor.close()
+            connection.close()
 
     except Exception as e:
         print("Study material database error:", e)
@@ -1850,7 +2027,7 @@ def upload():
         flash("Unable to save the PDF information.")
         return redirect(url_for("dashboard"))
 
-    # Set the newly uploaded PDF as active
+    # Set the selected PDF as active
     session["active_material_id"] = new_material_id
 
     current_pdf = storage_filename
@@ -1879,7 +2056,10 @@ def upload():
     # Remember the newly selected material
     session["previous_material_id"] = new_material_id
 
-    flash("PDF uploaded successfully!")
+    if duplicate_found:
+        flash("This PDF already exists. Your existing PDF has been opened.")
+    else:
+        flash("PDF uploaded successfully!")
 
     return redirect(url_for("dashboard"))
 
@@ -1937,12 +2117,24 @@ def replace():
         storage_filename
     )
 
-    # Save the replacement PDF
+    # Save the replacement PDF and calculate its hash
     try:
         file.save(file_path)
 
+        file_hash = hashlib.sha256()
+
+        with open(file_path, "rb") as pdf_file:
+            for chunk in iter(lambda: pdf_file.read(8192), b""):
+                file_hash.update(chunk)
+
+        file_hash = file_hash.hexdigest()
+
     except Exception as e:
         print("Replacement upload error:", e)
+
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
         flash("Unable to replace the PDF.")
         return redirect(url_for("dashboard"))
 
@@ -1957,9 +2149,158 @@ def replace():
         flash("Unable to connect to the database.")
         return redirect(url_for("dashboard"))
 
+    old_material_id = material["material_id"]
+    old_filename = material["filename"]
+
     try:
 
         cursor = connection.cursor()
+
+        # Check whether this PDF already exists for this user
+        cursor.execute(
+            """
+            SELECT material_id, filename
+            FROM study_materials
+            WHERE user_id = %s AND file_hash = %s
+            LIMIT 1
+            """,
+            (session["user_id"], file_hash)
+        )
+
+        existing_material = cursor.fetchone()
+
+        # ====================================================
+        # DUPLICATE PDF FOUND
+        # ====================================================
+
+        if existing_material:
+
+            existing_material_id = existing_material[0]
+            existing_filename = existing_material[1]
+
+            # Remove the old PDF only if the user selected Remove
+            # and the selected duplicate is a different material
+            if (
+                replace_option == "remove"
+                and existing_material_id != old_material_id
+            ):
+
+                # Delete all related records of the old PDF
+                cursor.execute(
+                    "DELETE FROM material_progress WHERE material_id = %s",
+                    (old_material_id,)
+                )
+
+                cursor.execute(
+                    "DELETE FROM tutor_history WHERE material_id = %s",
+                    (old_material_id,)
+                )
+
+                cursor.execute(
+                    "DELETE FROM tutor_conversations WHERE material_id = %s",
+                    (old_material_id,)
+                )
+
+                cursor.execute(
+                    "DELETE FROM quiz_attempts WHERE material_id = %s",
+                    (old_material_id,)
+                )
+
+                cursor.execute(
+                    "DELETE FROM study_summaries WHERE material_id = %s",
+                    (old_material_id,)
+                )
+
+                cursor.execute(
+                    "DELETE FROM important_questions WHERE material_id = %s",
+                    (old_material_id,)
+                )
+
+                # Delete the old material record
+                cursor.execute(
+                    """
+                    DELETE FROM study_materials
+                    WHERE material_id = %s
+                    AND user_id = %s
+                    """,
+                    (old_material_id, session["user_id"])
+                )
+
+                connection.commit()
+
+                # Delete the old physical PDF
+                old_file_path = os.path.join(
+                    app.config["UPLOAD_FOLDER"],
+                    old_filename
+                )
+
+                if os.path.exists(old_file_path):
+                    try:
+                        os.remove(old_file_path)
+                    except Exception as e:
+                        print("Old PDF deletion error:", e)
+
+                # Clear only the old PDF's cached data
+                cache_key = (
+                    session["user_id"],
+                    old_material_id
+                )
+
+                pdf_text_cache.pop(cache_key, None)
+                pdf_pages_cache.pop(cache_key, None)
+                summary_cache.pop(cache_key, None)
+                questions_cache.pop(cache_key, None)
+
+                flash(
+                    "Existing PDF opened successfully. "
+                    "Previous PDF and its related data removed!"
+                )
+
+            elif existing_material_id == old_material_id:
+
+                # Same PDF is already active. Never delete it.
+                connection.rollback()
+
+                flash(
+                    "This PDF is already selected. "
+                    "Your existing PDF and its data are safe."
+                )
+
+            else:
+
+                # Keep the previous PDF
+                connection.rollback()
+
+                flash(
+                    "This PDF already exists in My Study Materials. "
+                    "Your existing PDF has been opened. "
+                    "Your previous PDF has been kept safely."
+                )
+
+            cursor.close()
+            connection.close()
+
+            # Delete the newly uploaded temporary file
+            if os.path.exists(file_path):
+                os.remove(file_path)
+
+            # Open the already-existing PDF
+            session["active_material_id"] = existing_material_id
+            session["previous_material_id"] = existing_material_id
+
+            current_pdf = existing_filename
+
+            # Reset temporary PDF-related data
+            current_pdf_text = None
+            current_summary = None
+            current_questions = None
+            current_chat_history = []
+
+            return redirect(url_for("dashboard"))
+
+        # ====================================================
+        # NO DUPLICATE FOUND
+        # ====================================================
 
         if replace_option == "keep":
 
@@ -1967,13 +2308,14 @@ def replace():
             cursor.execute(
                 """
                 INSERT INTO study_materials
-                (user_id, filename, original_filename)
-                VALUES (%s, %s, %s)
+                (user_id, filename, original_filename, file_hash)
+                VALUES (%s, %s, %s, %s)
                 """,
                 (
                     session["user_id"],
                     storage_filename,
-                    original_filename
+                    original_filename,
+                    file_hash
                 )
             )
 
@@ -1981,14 +2323,14 @@ def replace():
 
         else:
 
-            # Get the existing material ID
-            old_material_id = material["material_id"]
-
-            # Delete old PDF-related database records.
-            # Conversations and tutor messages are deleted
-            # automatically through ON DELETE CASCADE.
+            # Delete old PDF-related database records
             cursor.execute(
                 "DELETE FROM material_progress WHERE material_id = %s",
+                (old_material_id,)
+            )
+
+            cursor.execute(
+                "DELETE FROM tutor_history WHERE material_id = %s",
                 (old_material_id,)
             )
 
@@ -2002,18 +2344,30 @@ def replace():
                 (old_material_id,)
             )
 
+            cursor.execute(
+                "DELETE FROM study_summaries WHERE material_id = %s",
+                (old_material_id,)
+            )
+
+            cursor.execute(
+                "DELETE FROM important_questions WHERE material_id = %s",
+                (old_material_id,)
+            )
+
             # Replace the existing PDF in the same material record
             cursor.execute(
                 """
                 UPDATE study_materials
                 SET filename = %s,
-                    original_filename = %s
+                    original_filename = %s,
+                    file_hash = %s
                 WHERE material_id = %s
                 AND user_id = %s
                 """,
                 (
                     storage_filename,
                     original_filename,
+                    file_hash,
                     old_material_id,
                     session["user_id"]
                 )
@@ -2040,25 +2394,26 @@ def replace():
         flash("Unable to save the replacement PDF information.")
         return redirect(url_for("dashboard"))
 
-    # If the user chose to remove the old PDF
+    # ========================================================
+    # DELETE OLD PHYSICAL PDF AND CLEAR ITS CACHE
+    # ========================================================
+
     if replace_option == "remove":
 
         old_file_path = os.path.join(
             app.config["UPLOAD_FOLDER"],
-            material["filename"]
+            old_filename
         )
 
-        # Delete the old physical PDF file
         if os.path.exists(old_file_path):
             try:
                 os.remove(old_file_path)
             except Exception as e:
                 print("Old PDF deletion error:", e)
 
-        # Clear only this PDF's cached data
         cache_key = (
             session["user_id"],
-            material["material_id"]
+            old_material_id
         )
 
         pdf_text_cache.pop(cache_key, None)
@@ -2066,19 +2421,26 @@ def replace():
         summary_cache.pop(cache_key, None)
         questions_cache.pop(cache_key, None)
 
-    # Set the new PDF as active
+    # ========================================================
+    # SET NEW PDF AS ACTIVE
+    # ========================================================
+
     session["active_material_id"] = new_material_id
+    session["previous_material_id"] = new_material_id
 
     current_pdf = storage_filename
 
-    # Reset legacy PDF-related variables
+    # Reset temporary PDF-related variables
     current_pdf_text = None
     current_summary = None
     current_questions = None
     current_chat_history = []
 
     if replace_option == "keep":
-        flash("New PDF added successfully. Old PDF is saved in My Study Materials!")
+        flash(
+            "New PDF added successfully. "
+            "Old PDF is saved in My Study Materials!"
+        )
     else:
         flash("PDF replaced successfully. Old PDF removed!")
 

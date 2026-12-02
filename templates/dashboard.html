@@ -36,6 +36,99 @@
             transform: translateY(-1px);
         }
 
+        /* SWITCH PDF DROPDOWN */
+
+        .switch-pdf-container {
+            position: relative;
+        }
+
+        .switch-pdf-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 10px);
+            left: 0;
+            width: 280px;
+            max-width: 85vw;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #ffffff;
+            border: 1px solid #d2e6e5;
+            border-radius: 12px;
+            box-shadow: 0 8px 22px rgba(20, 70, 110, 0.12);
+            z-index: 1000;
+        }
+
+        .switch-pdf-dropdown.show {
+            display: block;
+        }
+
+        .switch-pdf-dropdown h3 {
+            margin: 4px 8px 12px;
+            color: #064477;
+            font-size: 15px;
+        }
+
+        .switch-pdf-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            padding: 11px 10px;
+            border: none;
+            border-radius: 8px;
+            background: #f2f8fc;
+            color: #064477;
+            font-size: 13px;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .switch-pdf-option:hover:not(:disabled) {
+            background: #e3f2f5;
+        }
+
+        .switch-pdf-option:disabled {
+            background: #e9f8ee;
+            color: #218044;
+            cursor: default;
+        }
+
+        .switch-pdf-option span:first-child {
+            overflow-wrap: anywhere;
+        }
+
+        .selected-pdf-label {
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        /* SWITCH PDF BUTTON */
+
+        .switch-button {
+            background: #e5efff;
+        color: #3568ad;
+        }
+
+        .switch-button:hover {
+            background: #d3e4ff;
+        }
+
+        /* KEEP DROPDOWN ABOVE OTHER CONTENT */
+
+        .current-pdf-card {
+            overflow: visible;
+            z-index: 10;
+        }
+
+        .switch-pdf-container {
+            position: relative;
+            z-index: 20;
+        }
+
     </style>
 
 </head>
@@ -228,6 +321,53 @@
                 ✓ PDF Ready
             </span>
 
+            <!-- SWITCH PDF -->
+
+            <div class="switch-pdf-container">
+
+                <button
+                    type="button"
+                    class="feature-button switch-button"
+                    onclick="toggleSwitchPDF()">
+                    📂 Switch PDF
+                </button>
+
+                <div id="switch-pdf-dropdown" class="switch-pdf-dropdown">
+
+                    <h3>Select Study Material</h3>
+
+                    {% for material in study_materials %}
+
+                        <form
+                            action="{{ url_for('select_material', material_id=material.material_id) }}"
+                            method="POST">
+
+                            <button
+                                type="submit"
+                                class="switch-pdf-option"
+                                {% if material.material_id == session.get('active_material_id') %}
+                                    disabled
+                                {% endif %}>
+
+                                <span>📄 {{ material.original_filename }}</span>
+
+                                {% if material.material_id == session.get('active_material_id') %}
+                                    <span class="selected-pdf-label">✓ Current</span>
+                                {% endif %}
+
+                            </button>
+
+                        </form>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <!-- REPLACE PDF -->
+
             <form
                 action="{{ url_for('replace') }}"
                 method="POST"
@@ -255,6 +395,9 @@
                     id="replace-option">
 
             </form>
+
+
+            <!-- REMOVE PDF -->
 
             <form
                 action="{{ url_for('clear_pdf') }}"
@@ -369,7 +512,11 @@
     {% endif %}
 
 
-    <!-- MY PROGRESS -->
+    <!-- DASHBOARD PROGRESS -->
+
+    {% if current_pdf %}
+
+    <!-- SELECTED PDF: MY PROGRESS -->
 
     <div class="recent-activity-card progress-dashboard-card">
 
@@ -381,31 +528,18 @@
                 <h2>My Progress</h2>
 
                 <p>
-                    {% if progress_scope == "selected" %}
-                        Track your learning progress for this PDF.
-                    {% else %}
-                        Track your overall learning activity across all PDFs.
-                    {% endif %}
+                    Track your learning progress for this PDF.
                 </p>
             </div>
 
         </div>
 
-
-        
-        
         <div class="progress-dashboard-grid">
 
             <div class="progress-item">
                 <span class="progress-item-icon">📈</span>
                 <strong>{{ overall_progress }}%</strong>
-                <span>
-                    {% if progress_scope == "selected" %}
-                        PDF Progress
-                    {% else %}
-                        Overall Progress
-                    {% endif %}
-                </span>
+                <span>PDF Progress</span>
             </div>
 
             <div class="progress-item">
@@ -417,10 +551,8 @@
             <div class="progress-item">
                 <span class="progress-item-icon">🤖</span>
                 <strong>{{ tutor_count }}</strong>
-                <span>Questions Asked</span>
+                <span>Tutor Questions Asked</span>
             </div>
-
-            {% if progress_scope == "selected" %}
 
             <div class="progress-item">
                 <span class="progress-item-icon">📄</span>
@@ -438,7 +570,39 @@
                 <span>Important Questions</span>
             </div>
 
-            {% else %}
+        </div>
+
+        <a
+            href="{{ detailed_progress_url }}"
+            class="dashboard-progress-button">
+
+            View Detailed Progress Report →
+
+        </a>
+
+    </div>
+
+    {% else %}
+
+    <!-- BEFORE PDF SELECTION: OVERALL PROGRESS -->
+
+    <div class="recent-activity-card progress-dashboard-card">
+
+        <div class="recent-heading">
+
+            <div class="recent-icon">📊</div>
+
+            <div>
+                <h2>Overall Progress</h2>
+
+                <p>
+                    Your learning activity across all study materials.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="progress-dashboard-grid">
 
             <div class="progress-item">
                 <span class="progress-item-icon">📚</span>
@@ -446,23 +610,49 @@
                 <span>Study Materials</span>
             </div>
 
-            {% endif %}
+            <div class="progress-item">
+                <span class="progress-item-icon">📄</span>
+                <strong>{{ summaries_count }}</strong>
+                <span>Summaries Completed</span>
+            </div>
+
+            <div class="progress-item">
+                <span class="progress-item-icon">❓</span>
+                <strong>{{ questions_count }}</strong>
+                <span>Question Sets Generated</span>
+            </div>
+
+            <div class="progress-item">
+                <span class="progress-item-icon">📝</span>
+                <strong>{{ overall_quiz_count }}</strong>
+                <span>Quizzes Completed</span>
+            </div>
+
+            <div class="progress-item">
+                <span class="progress-item-icon">🤖</span>
+                <strong>{{ overall_tutor_count }}</strong>
+                <span>Tutor Questions Asked</span>
+            </div>
+
+            <div class="progress-item">
+                <span class="progress-item-icon">🎯</span>
+                <strong>{{ quiz_accuracy }}%</strong>
+                <span>Quiz Accuracy</span>
+            </div>
 
         </div>
 
-
-        <a href="{{ detailed_progress_url }}"
+        <a
+            href="{{ url_for('my_progress') }}"
             class="dashboard-progress-button">
 
-            {% if progress_scope == "selected" %}
-                View Detailed Progress Report →
-            {% else %}
-                View Detailed Progress →
-            {% endif %}
+            View Detailed Progress →
 
         </a>
 
     </div>
+
+    {% endif %}
 
 </div>
 
@@ -523,6 +713,17 @@
 
     }
 
+    // TOGGLE SWITCH PDF DROPDOWN
+
+    function toggleSwitchPDF() {
+
+        const dropdown =
+            document.getElementById("switch-pdf-dropdown");
+
+        dropdown.classList.toggle("show");
+
+    }
+
 
     function toggleMenu() {
 
@@ -549,6 +750,22 @@
             !button.contains(event.target)
         ) {
             menu.classList.remove("show");
+        }
+
+        // CLOSE SWITCH PDF DROPDOWN WHEN CLICKING OUTSIDE
+
+        const switchContainer =
+            document.querySelector(".switch-pdf-container");
+
+        const switchDropdown =
+            document.getElementById("switch-pdf-dropdown");
+
+        if (
+            switchContainer &&
+            switchDropdown &&
+            !switchContainer.contains(event.target)
+        ) {
+            switchDropdown.classList.remove("show");
         }
 
     });
