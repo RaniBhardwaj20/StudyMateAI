@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -49,12 +48,12 @@
         .material-search-wrapper input {
             width: 100%;
             box-sizing: border-box;
-            padding: 15px 20px 15px 48px;
+            padding: 13px 18px 13px 45px;
             border: 1px solid #cbdbea;
-            border-radius: 14px;
+            border-radius: 12px;
             background: rgba(255, 255, 255, 0.9);
             color: #064477;
-            font-size: 15px;
+            font-size: 14px;
             outline: none;
             box-shadow: 0 5px 18px rgba(20, 70, 110, 0.07);
             transition: 0.25s ease;
@@ -67,54 +66,107 @@
 
         .search-icon {
             position: absolute;
-            left: 17px;
+            left: 16px;
             top: 50%;
             transform: translateY(-50%);
-            font-size: 19px;
+            font-size: 17px;
             color: #56809f;
             pointer-events: none;
         }
 
-        /* TWO-COLUMN MATERIAL GRID */
+        /* MATERIALS GRID */
 
         .saved-materials-list {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 22px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
             align-items: stretch;
         }
 
+        /* COMPACT PDF CARD */
+
         .material-card {
             min-width: 0;
+            min-height: unset;
             margin-bottom: 0;
-            min-height: 230px;
+            padding: 17px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 17px;
+            border-radius: 15px;
         }
 
         .material-card .existing-materials-heading {
             min-width: 0;
+            display: flex;
             align-items: flex-start;
+            gap: 11px;
+        }
+
+        .material-card .existing-materials-icon {
+            flex-shrink: 0;
+            font-size: 27px;
+            line-height: 1.2;
         }
 
         .material-card .existing-materials-heading > div:last-child {
             min-width: 0;
+            flex: 1;
         }
 
         .material-card .material-name {
+            margin: 0;
+            font-size: 15px;
+            line-height: 1.4;
+            font-weight: 650;
             overflow-wrap: anywhere;
+            word-break: break-word;
         }
+
+        .material-card .existing-materials-heading p {
+            margin: 6px 0 0;
+            font-size: 11px;
+            line-height: 1.5;
+            color: #71869a;
+        }
+
+        /* CARD ACTIONS */
 
         .material-card .existing-materials-info {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-top: 22px;
+            gap: 8px;
+            margin-top: auto;
         }
 
-        /* MANAGE MENU */
+        .material-card .existing-materials-info > form:first-child {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .material-card .existing-materials-button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* THREE-DOT MENU */
 
         .material-menu {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .material-menu details {
             position: relative;
         }
 
@@ -124,13 +176,16 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            padding: 11px 17px;
-            border-radius: 10px;
+            width: 36px;
+            height: 36px;
+            box-sizing: border-box;
+            padding: 0;
+            border-radius: 9px;
             background: #ffffff;
-            border: 1px solid #b8d9d6;
+            border: 1px solid #d5e3ed;
             color: #064477;
-            font-weight: 600;
+            font-size: 23px;
+            line-height: 1;
             transition: 0.2s ease;
         }
 
@@ -140,33 +195,44 @@
 
         .material-menu summary:hover {
             background: #e6f8f4;
+            border-color: #a8d8d0;
+        }
+
+        .material-menu summary span {
+            display: block;
+            transform: translateY(-2px);
         }
 
         .menu-options {
+            position: absolute;
+            top: calc(100% + 7px);
+            right: 0;
+            z-index: 20;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            margin-top: 10px;
-            padding: 12px;
-            min-width: 165px;
+            gap: 7px;
+            margin: 0;
+            padding: 10px;
+            min-width: 150px;
             border: 1px solid #d2e6e5;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.95);
-            box-shadow: 0 6px 18px rgba(20, 70, 110, 0.08);
+            border-radius: 11px;
+            background: #ffffff;
+            box-shadow: 0 8px 22px rgba(20, 70, 110, 0.14);
         }
 
         .menu-action {
             width: 100%;
-            padding: 10px 12px;
+            padding: 9px 10px;
             border: none;
             border-radius: 8px;
             background: #edf6fb;
             color: #064477;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 600;
             text-align: left;
             cursor: pointer;
             transition: 0.2s ease;
+            white-space: nowrap;
         }
 
         .menu-action:hover {
@@ -186,11 +252,18 @@
 
         .rename-form {
             display: none;
-            margin-top: 12px;
+            position: absolute;
+            top: calc(100% + 7px);
+            right: 0;
+            z-index: 25;
+            width: 220px;
+            box-sizing: border-box;
+            margin: 0;
             padding: 13px;
             border-radius: 10px;
-            background: #f4fbfa;
+            background: #ffffff;
             border: 1px solid #cce6e1;
+            box-shadow: 0 8px 22px rgba(20, 70, 110, 0.14);
         }
 
         .rename-form.show {
@@ -201,17 +274,18 @@
             display: block;
             margin-bottom: 8px;
             color: #064477;
+            font-size: 12px;
             font-weight: 600;
         }
 
         .rename-form input {
             width: 100%;
             box-sizing: border-box;
-            padding: 11px;
+            padding: 9px;
             border: 1px solid #cbdbea;
             border-radius: 8px;
             margin-bottom: 10px;
-            font-size: 14px;
+            font-size: 12px;
         }
 
         .rename-buttons {
@@ -221,10 +295,11 @@
         }
 
         .rename-buttons button {
-            padding: 9px 15px;
+            padding: 8px 13px;
             border: none;
-            border-radius: 8px;
+            border-radius: 7px;
             cursor: pointer;
+            font-size: 12px;
             font-weight: 600;
         }
 
@@ -244,21 +319,44 @@
             margin-top: 20px;
         }
 
-        /* RESPONSIVE DESIGN */
+        /* WIDE DESKTOP: FIVE CARDS */
 
-        @media (max-width: 850px) {
+        @media (min-width: 1500px) {
 
             .saved-materials-list {
-                grid-template-columns: 1fr;
-            }
-
-            .material-card {
-                min-height: auto;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
             }
 
         }
 
-        @media (max-width: 600px) {
+        /* MEDIUM DESKTOP: THREE CARDS */
+
+        @media (max-width: 1100px) {
+
+            .saved-materials-list {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+        }
+
+        /* TABLET: TWO CARDS */
+
+        @media (max-width: 760px) {
+
+            .saved-materials-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
+            }
+
+            .material-card {
+                padding: 15px 13px;
+            }
+
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 520px) {
 
             .dashboard-header {
                 min-height: 175px;
@@ -269,10 +367,52 @@
                 right: 0;
             }
 
-            .material-card .existing-materials-info {
-                align-items: flex-start;
+            .saved-materials-list {
+                grid-template-columns: 1fr;
             }
 
+            .material-card {
+                padding: 17px;
+            }
+
+            .material-card .existing-materials-info {
+                align-items: center;
+            }
+
+            .material-card .material-name {
+                font-size: 15px;
+            }
+
+            .rename-form {
+                width: min(220px, calc(100vw - 65px));
+            }
+
+        }
+        /* ALLOW THREE-DOT MENU TO OVERFLOW THE PDF CARD */
+
+        .material-card {
+            overflow: visible !important;
+        }
+
+        .saved-materials-list {
+            overflow: visible !important;
+        }
+
+        .material-menu {
+            position: relative;
+            z-index: 30;
+        }
+
+        .material-menu details[open] {
+            position: relative;
+            z-index: 40;
+        }
+
+        .material-menu details[open] .menu-options {
+            position: absolute;
+            top: calc(100% + 7px);
+            right: 0;
+            z-index: 9999;
         }
 
     </style>
@@ -365,14 +505,15 @@
 
                 </form>
 
-                <!-- MANAGE PDF MENU -->
+                <!-- THREE-DOT MENU -->
 
                 <div class="material-menu">
 
                     <details>
 
-                        <summary>
-                            Manage PDF <span>⋮</span>
+                        <summary aria-label="PDF options"
+                                 title="PDF options">
+                            <span>⋮</span>
                         </summary>
 
                         <div class="menu-options">
@@ -513,6 +654,27 @@
         const form = menu.querySelector(".rename-form");
         const details = menu.querySelector("details");
 
+        // Close other open menus and rename forms.
+
+        document.querySelectorAll(".material-menu").forEach(item => {
+
+            if (item !== menu) {
+
+                const otherDetails = item.querySelector("details");
+                const otherForm = item.querySelector(".rename-form");
+
+                if (otherDetails) {
+                    otherDetails.open = false;
+                }
+
+                if (otherForm) {
+                    otherForm.classList.remove("show");
+                }
+
+            }
+
+        });
+
         form.classList.add("show");
         details.open = false;
 
@@ -529,6 +691,32 @@
         form.classList.remove("show");
 
     }
+
+
+    // CLOSE MENU WHEN CLICKING OUTSIDE
+
+    document.addEventListener("click", function(event) {
+
+        if (!event.target.closest(".material-menu")) {
+
+            document.querySelectorAll(".material-menu").forEach(menu => {
+
+                const details = menu.querySelector("details");
+                const renameForm = menu.querySelector(".rename-form");
+
+                if (details) {
+                    details.open = false;
+                }
+
+                if (renameForm) {
+                    renameForm.classList.remove("show");
+                }
+
+            });
+
+        }
+
+    });
 
 </script>
 

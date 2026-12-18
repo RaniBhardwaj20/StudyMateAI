@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -254,9 +253,7 @@
 
                     <span class="progress-item-icon">📄</span>
 
-                    <strong>
-                        {{ "Completed" if material.summary_completed else "Pending" }}
-                    </strong>
+                    <strong>{{ material.summary_count }}/3</strong>
 
                     <span>AI Summary</span>
 
@@ -267,11 +264,9 @@
 
                     <span class="progress-item-icon">❓</span>
 
-                    <strong>
-                        {{ "Completed" if material.questions_completed else "Pending" }}
-                    </strong>
+                    <strong>{{ material.questions_count }}</strong>
 
-                    <span>Important Questions</span>
+                    <span>Question Sets</span>
 
                 </div>
 

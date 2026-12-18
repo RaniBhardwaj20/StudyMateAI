@@ -1,7 +1,8 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
-    document.querySelectorAll(".flash-message").forEach(function (message) {
+    document.querySelectorAll(
+        ".flash-message, .questions-flash-message"
+    ).forEach(function (message) {
 
         setTimeout(function () {
 
@@ -9,7 +10,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             setTimeout(function () {
                 message.remove();
-
             }, 500);
 
         }, 4000);

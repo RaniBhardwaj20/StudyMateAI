@@ -5,8 +5,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Generate Quiz | StudyMate AI</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body class="quiz-page">
@@ -14,26 +17,32 @@
     <div class="quiz-container">
 
         <header class="quiz-header">
+
             <div>
                 <h1>📝 Test Your Knowledge</h1>
                 <p>Create a quiz from your uploaded study material.</p>
             </div>
 
-            {% if not (result is defined and result) %}
-                <a
-                    href="{{ session.get('feature_return_url') or url_for('dashboard') }}"
-                    class="back-button">
+            <a href="{{ return_url or url_for('dashboard') }}"
+               class="back-button">
 
+                {% if result is defined and result %}
+                    {% if return_url == url_for('dashboard') %}
+                        ← Back to Dashboard
+                    {% else %}
+                        ← Back to Detailed Progress Report
+                    {% endif %}
+                {% else %}
                     ← Back
+                {% endif %}
 
-                </a>
-            {% endif %}
+            </a>
 
         </header>
 
         {% include '_flash_messages.html' %}
 
-        
+
         {% if result is defined and result %}
 
             <!-- QUIZ RESULT -->
@@ -41,9 +50,13 @@
             <main class="quiz-setup-card">
 
                 <div class="quiz-result-heading">
+
                     <h2>Quiz Completed!</h2>
+
                     <h1>{{ score }} / {{ questions|length }}</h1>
+
                     <p>Your quiz score has been saved.</p>
+
                 </div>
 
                 <hr>
@@ -57,25 +70,36 @@
 
                     <div class="quiz-question">
 
-                        <h3>{{ loop.index }}. {{ question.question }}</h3>
+                        <h3>
+                            {{ loop.index }}. {{ question.question }}
+                        </h3>
 
                         {% if selected == question.answer %}
+
                             <p class="quiz-answer-correct">
-                                ✅ Your Answer: {{ question.options[selected] }} — Correct
+                                ✅ Your Answer:
+                                {{ question.options[selected] }} — Correct
                             </p>
+
                         {% else %}
+
                             <p class="quiz-answer-wrong">
+
                                 ❌ Your Answer:
+
                                 {% if selected is not none %}
                                     {{ question.options[selected] }}
                                 {% else %}
                                     Not Answered
                                 {% endif %}
+
                             </p>
 
                             <p class="quiz-correct-answer">
-                                ✅ Correct Answer: {{ question.options[question.answer] }}
+                                ✅ Correct Answer:
+                                {{ question.options[question.answer] }}
                             </p>
+
                         {% endif %}
 
                         <p class="quiz-explanation">
@@ -89,11 +113,42 @@
 
                 {% endfor %}
 
-                <a href="{{ url_for('quiz') }}" class="generate-quiz-button">
-                    Generate Another Quiz
-                </a>
+
+                <!-- RESULT PAGE NAVIGATION -->
+
+                <div class="quiz-result-actions">
+
+                    <form method="POST">
+
+                        <input type="hidden"
+                               name="action"
+                               value="retake">
+
+                        <input type="hidden"
+                               name="difficulty"
+                               value="{{ difficulty }}">
+
+                        <button type="submit"
+                                class="generate-quiz-button">
+
+                            ↻ Retake Quiz
+
+                        </button>
+
+                    </form>
+
+
+                    <a href="{{ url_for('quiz') }}"
+                       class="generate-quiz-button">
+
+                        Try Another Quiz →
+
+                    </a>
+
+                </div>
 
             </main>
+
 
         {% elif questions is defined %}
 
@@ -102,32 +157,53 @@
             <main class="quiz-setup-card">
 
                 <div class="quiz-title-row">
+
                     <h2>Your Quiz</h2>
 
                     <div class="quiz-navigation">
-                        <a href="{{ url_for('quiz') }}" class="back-button">
+
+                        <a href="{{ url_for('quiz') }}"
+                           class="back-button">
+
                             ← Back to Quiz Settings
+
                         </a>
+
                     </div>
+
                 </div>
+
 
                 <div class="quiz-info">
 
                     <div class="quiz-info-item">
+
                         <span>Study Material</span>
+
                         <strong>📄 {{ current_pdf }}</strong>
+
                     </div>
 
                     <div class="quiz-info-item">
+
                         <span>Difficulty Level</span>
+
                         <strong>{{ difficulty|capitalize }}</strong>
+
                     </div>
 
                 </div>
 
+
                 <form method="POST">
 
-                    <input type="hidden" name="action" value="submit">
+                    <input type="hidden"
+                           name="action"
+                           value="submit">
+
+                    <input type="hidden"
+                           name="difficulty"
+                           value="{{ difficulty }}">
 
                     {% for question in questions %}
 
@@ -135,7 +211,9 @@
 
                         <div class="quiz-question">
 
-                            <h3>{{ loop.index }}. {{ question.question }}</h3>
+                            <h3>
+                                {{ loop.index }}. {{ question.question }}
+                            </h3>
 
                             <div class="quiz-options">
 
@@ -164,8 +242,11 @@
 
                     {% endfor %}
 
-                    <button type="submit" class="generate-quiz-button">
+                    <button type="submit"
+                            class="generate-quiz-button">
+
                         Submit Answers
+
                     </button>
 
                 </form>
@@ -180,53 +261,163 @@
             <main class="quiz-setup-card">
 
                 <div class="quiz-card-heading">
+
                     <h2>Quiz Settings</h2>
-                    <p>Customize your quiz before getting started.</p>
+
+                    <p>
+                        Customize your quiz before getting started.
+                    </p>
+
                 </div>
 
+
                 <div class="selected-material">
+
                     <span>📄</span>
 
                     <div>
+
                         <h3>Selected Study Material</h3>
+
                         <p>{{ current_pdf }}</p>
+
                     </div>
+
                 </div>
+
 
                 <form id="quizSetupForm" method="POST">
 
                     <div class="form-group">
 
-                        <label for="num_questions">Number of Questions</label>
+                        <label for="num_questions">
+                            Number of Questions
+                        </label>
 
-                        <select id="num_questions" name="num_questions" required>
+                        <select id="num_questions"
+                                name="num_questions"
+                                required>
+
                             <option value="5">5 Questions</option>
                             <option value="10" selected>10 Questions</option>
                             <option value="15">15 Questions</option>
                             <option value="20">20 Questions</option>
+
                         </select>
 
                     </div>
+
 
                     <div class="form-group">
 
-                        <label for="difficulty">Difficulty Level</label>
+                        <label for="difficulty">
+                            Difficulty Level
+                        </label>
 
-                        <select id="difficulty" name="difficulty" required>
+                        <select id="difficulty"
+                                name="difficulty"
+                                required>
+
                             <option value="easy">Easy</option>
                             <option value="medium" selected>Medium</option>
                             <option value="hard">Hard</option>
+
                         </select>
 
                     </div>
 
-                    <button type="submit" class="generate-quiz-button">
+
+                    <button type="submit"
+                            class="generate-quiz-button">
+
                         Generate Quiz →
+
                     </button>
 
                 </form>
 
             </main>
+
+
+            <!-- PREVIOUS QUIZ ATTEMPTS -->
+
+            <section class="quiz-setup-card quiz-history-section">
+
+                <div class="quiz-card-heading">
+
+                    <h2>📚 Previous Quiz Attempts</h2>
+
+                    <p>
+                        Review your previous quiz performance
+                        for this study material.
+                    </p>
+
+                </div>
+
+                {% if quiz_history %}
+
+                    <div class="quiz-history-list">
+
+                        {% for attempt in quiz_history %}
+
+                            <div class="quiz-history-item">
+
+                                <div class="quiz-history-details">
+
+                                    <h3>
+                                        Attempt {{ loop.index }}
+                                    </h3>
+
+                                    <p>
+                                        {{ attempt[2] }} Questions
+                                        ·
+                                        {% if attempt[4] %}
+                                            {{ attempt[4]|capitalize }}
+                                        {% else %}
+                                            Difficulty not recorded
+                                        {% endif %}
+                                    </p>
+
+                                    <span>
+                                        {{ attempt[3].strftime('%d %b %Y, %I:%M %p') if attempt[3] else 'Date unavailable' }}
+                                    </span>
+
+                                </div>
+
+                                <div class="quiz-history-score">
+
+                                    <strong>
+                                        {{ attempt[1] }}/{{ attempt[2] }}
+                                    </strong>
+
+                                    <span>
+                                        {{ ((attempt[1] / attempt[2]) * 100)|round|int if attempt[2] else 0 }}%
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <div class="quiz-history-empty">
+
+                        <h3>No Previous Attempts Yet</h3>
+
+                        <p>
+                            Complete your first quiz to see your
+                            results and attempts here.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </section>
 
         {% endif %}
 
@@ -236,6 +427,8 @@
         </p>
 
     </div>
-<script src="{{ url_for('static', filename='flash_messages.js') }}"></script>
+
+    <script src="{{ url_for('static', filename='flash_messages.js') }}"></script>
+
 </body>
 </html>

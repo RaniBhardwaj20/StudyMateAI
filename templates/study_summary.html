@@ -1,7 +1,5 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,21 +7,18 @@
     <title>
         {% if page_type == "questions" %}
             Important Questions - StudyMate AI
+        {% elif selected_mode %}
+            {{ selected_mode|capitalize }} Summary - StudyMate AI
         {% else %}
             AI Summary - StudyMate AI
         {% endif %}
     </title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
-    <!-- Markdown Renderer -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-
-    <!-- HTML Sanitizer -->
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 
-    <!-- Mathematical Expression Renderer -->
     <script>
         window.MathJax = {
             tex: {
@@ -39,13 +34,390 @@
         };
     </script>
 
-    <script defer
-            src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
-    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
-    <!-- PDF Generator -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+    <style>
+        /* SUMMARY OPTIONS */
+
+        .summary-library-section {
+            margin-top: 30px;
+        }
+
+        .summary-library-heading {
+            margin-bottom: 20px;
+        }
+
+        .summary-library-heading h2 {
+            margin-bottom: 7px;
+        }
+
+        .summary-library-heading p {
+            color: #718096;
+            margin: 0;
+        }
+
+        .summary-mode-options {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .summary-mode-button {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 23px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            background: #ffffff;
+            text-decoration: none;
+            color: #243247;
+            transition: 0.2s ease;
+        }
+
+        .summary-mode-button:hover {
+            border-color: #6485d8;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+        }
+
+        .summary-mode-button strong {
+            font-size: 19px;
+        }
+
+        .summary-mode-button span {
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .summary-mode-icon {
+            font-size: 27px;
+        }
+
+        .summary-mode-button small {
+            color: #31845b;
+            font-weight: 600;
+        }
+
+        /* PREVIOUSLY GENERATED SUMMARIES */
+
+        .saved-summaries-section {
+            margin-top: 38px;
+        }
+
+        .saved-summaries-heading {
+            margin-bottom: 20px;
+        }
+
+        .saved-summaries-heading h2 {
+            margin-bottom: 6px;
+        }
+
+        .saved-summaries-heading p {
+            color: #718096;
+            margin: 0;
+        }
+
+        .saved-summary-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .saved-summary-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 19px 22px;
+            border: 1px solid #dce6f7;
+            border-left: 5px solid #5479c8;
+            border-radius: 14px;
+            background: linear-gradient(110deg, #f3f7ff 0%, #ffffff 75%);
+            box-shadow: 0 3px 12px rgba(45, 75, 130, 0.06);
+            transition: all 0.25s ease;
+        }
+
+        .saved-summary-card:hover {
+            transform: translateY(-3px);
+            border-color: #b8c9ed;
+            border-left-color: #345ba9;
+            box-shadow: 0 8px 20px rgba(45, 75, 130, 0.11);
+        }
+
+        .saved-summary-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .saved-summary-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 55px;
+            height: 55px;
+            border-radius: 15px;
+            background: #e2ebff;
+            font-size: 27px;
+        }
+
+        .saved-summary-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .saved-summary-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-bottom: 7px;
+        }
+
+        .saved-summary-info h3 {
+            margin: 0;
+            color: #253858;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .saved-summary-status {
+            padding: 4px 9px;
+            border-radius: 20px;
+            background: #e1f5eb;
+            color: #278052;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .saved-summary-info p {
+            margin: 0;
+            color: #718096;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .saved-summary-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .saved-summary-open {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
+            padding: 10px 16px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #4268bd;
+            border: 1px solid #4268bd;
+            color: #ffffff;
+        }
+
+        .saved-summary-open:hover {
+            background: #304f98;
+            border-color: #304f98;
+        }
+
+        /* THREE-DOT MENU */
+
+        .saved-summary-menu {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .saved-summary-menu-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border: 1px solid #d5dfef;
+            border-radius: 9px;
+            background: #ffffff;
+            color: #405575;
+            font-size: 23px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .saved-summary-menu-trigger:hover,
+        .saved-summary-menu.open .saved-summary-menu-trigger {
+            background: #edf3ff;
+            border-color: #a9bee5;
+            color: #315ba9;
+        }
+
+        .saved-summary-menu-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 175px;
+            padding: 6px;
+            border: 1px solid #e1e7f0;
+            border-radius: 11px;
+            background: #ffffff;
+            box-shadow: 0 8px 25px rgba(35, 55, 90, 0.15);
+            z-index: 100;
+        }
+
+        .saved-summary-menu.open .saved-summary-menu-dropdown {
+            display: block;
+        }
+
+        .saved-summary-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 11px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: #344563;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .saved-summary-menu-item:hover {
+            background: #f0f4fc;
+        }
+
+        .saved-summary-menu-item.delete-item {
+            color: #c03939;
+        }
+
+        .saved-summary-menu-item.delete-item:hover {
+            background: #fff0f0;
+        }
+
+        .saved-summary-menu-item:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .saved-summary-menu-divider {
+            height: 1px;
+            margin: 5px 3px;
+            background: #edf0f5;
+        }
+
+        .saved-summary-delete-form {
+            margin: 0;
+        }
+
+        .no-saved-summaries {
+            padding: 24px;
+            border: 1px dashed #cbd5e0;
+            border-radius: 12px;
+            text-align: center;
+            color: #718096;
+            background: #ffffff;
+        }
+
+        /* DETAIL PAGE */
+
+        .summary-detail-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #4268bd;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .summary-detail-back:hover {
+            color: #294b91;
+        }
+
+        .summary-error-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 18px;
+            margin-top: 20px;
+            border-radius: 12px;
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+        }
+
+        .summary-error-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #ffe1e1;
+            color: #c53030;
+            font-weight: bold;
+        }
+
+        .summary-error-card h2 {
+            margin: 0 0 6px;
+            font-size: 17px;
+            color: #9b2c2c;
+        }
+
+        .summary-error-card p {
+            margin: 0;
+            color: #744444;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 700px) {
+            .summary-mode-options {
+                grid-template-columns: 1fr;
+            }
+
+            .saved-summary-card {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .saved-summary-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .saved-summary-open {
+                flex: 1;
+            }
+
+            .saved-summary-menu {
+                flex-shrink: 0;
+            }
+        }
+    </style>
 </head>
 
 <body class="summary-body">
@@ -56,20 +428,29 @@
 
     <div class="summary-topbar">
 
-        <a href="{{ session.get('feature_return_url') or url_for('dashboard') }}"
-           class="summary-top-back">
-            <span>←</span> Back
-        </a>
+        {% if page_type == "summary" and selected_mode %}
 
-        {% if summary or questions %}
+            <a href="{{ url_for('summary') }}" class="summary-top-back">
+                <span>←</span> Back to Summaries
+            </a>
 
-        <button type="button"
-                id="download-pdf-button"
-                class="download-pdf-button">
+        {% else %}
 
-            <span>↓</span> Download PDF
+            <a href="{{ session.get('feature_return_url') or url_for('dashboard') }}"
+               class="summary-top-back">
+                <span>←</span> Back
+            </a>
 
-        </button>
+        {% endif %}
+
+        {% if (page_type == "summary" and summary)
+              or (page_type == "questions" and questions) %}
+
+            <button type="button"
+                    id="download-pdf-button"
+                    class="download-pdf-button">
+                <span>↓</span> Download PDF
+            </button>
 
         {% endif %}
 
@@ -83,6 +464,8 @@
         <div class="summary-icon">
             {% if page_type == "questions" %}
                 ❓
+            {% elif selected_mode %}
+                📘
             {% else %}
                 ✨
             {% endif %}
@@ -97,6 +480,8 @@
             <h1>
                 {% if page_type == "questions" %}
                     Important Questions
+                {% elif selected_mode %}
+                    {{ selected_mode|capitalize }} AI Summary
                 {% else %}
                     AI Generated Summary
                 {% endif %}
@@ -105,8 +490,14 @@
             <p>
                 {% if page_type == "questions" %}
                     Important exam preparation questions from your study material.
+                {% elif selected_mode == "short" %}
+                    Quick and concise notes for faster revision.
+                {% elif selected_mode == "medium" %}
+                    Balanced notes covering all major concepts.
+                {% elif selected_mode == "long" %}
+                    Detailed notes for thorough examination preparation.
                 {% else %}
-                    Simple, organized and exam-friendly notes from your study material.
+                    Choose your preferred summary length and manage your saved study notes.
                 {% endif %}
             </p>
 
@@ -115,50 +506,225 @@
     </div>
 
 
-    <!-- ERROR MESSAGE -->
+    <!-- SUMMARY LIBRARY PAGE -->
 
-    {% if error_message %}
+    {% if page_type == "summary" and not selected_mode %}
 
-    <div class="summary-card summary-error-card">
+        <div class="summary-library-section">
 
-        <div class="summary-error-icon">!</div>
+            <div class="summary-library-heading">
+                <h2>Choose Summary Length</h2>
+                <p>Select the level of detail you need for your studies.</p>
+            </div>
 
-        <div>
-            <h2>Unable to Generate Content</h2>
-            <p>{{ error_message }}</p>
+            <div class="summary-mode-options">
+
+                <a href="{{ url_for('summary', mode='short') }}"
+                   class="summary-mode-button">
+                    <div class="summary-mode-icon">⚡</div>
+                    <strong>Short Summary</strong>
+                    <span>Quick revision and important points.</span>
+                </a>
+
+                <a href="{{ url_for('summary', mode='medium') }}"
+                   class="summary-mode-button">
+                    <div class="summary-mode-icon">📚</div>
+                    <strong>Medium Summary</strong>
+                    <span>Balanced notes with clear explanations.</span>
+                </a>
+
+                <a href="{{ url_for('summary', mode='long') }}"
+                   class="summary-mode-button">
+                    <div class="summary-mode-icon">📖</div>
+                    <strong>Long Summary</strong>
+                    <span>Detailed notes covering important topics.</span>
+                </a>
+
+            </div>
+
         </div>
 
-    </div>
+
+        <!-- PREVIOUSLY GENERATED SUMMARIES -->
+
+        <div class="saved-summaries-section">
+
+            <div class="saved-summaries-heading">
+                <h2>Previously Generated Summaries</h2>
+                <p>Open your saved notes or manage them using the menu.</p>
+            </div>
+
+            {% if saved_summaries %}
+
+                <div class="saved-summary-list">
+
+                    {% for item in saved_summaries %}
+
+                        <div class="saved-summary-card">
+
+                            <div class="saved-summary-info">
+
+                                <div class="saved-summary-icon">
+                                    {% if item.summary_mode == "short" %}
+                                        ⚡
+                                    {% elif item.summary_mode == "medium" %}
+                                        📚
+                                    {% else %}
+                                        📖
+                                    {% endif %}
+                                </div>
+
+                                <div class="saved-summary-details">
+
+                                    <div class="saved-summary-title-row">
+                                        <h3>{{ item.summary_mode|capitalize }} Summary</h3>
+                                        <span class="saved-summary-status">✓ SAVED</span>
+                                    </div>
+
+                                    <p class="saved-summary-preview"
+                                       data-preview="{{ item.summary_text[:350] | e }}">
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="saved-summary-actions">
+
+                                <a href="{{ url_for('summary', mode=item.summary_mode) }}"
+                                   class="saved-summary-open">
+                                    ↗ Go Inside
+                                </a>
+
+                                <div class="saved-summary-menu">
+
+                                    <button type="button"
+                                            class="saved-summary-menu-trigger"
+                                            aria-label="Summary options"
+                                            aria-expanded="false">
+                                        ⋮
+                                    </button>
+
+                                    <div class="saved-summary-menu-dropdown">
+
+                                        <button type="button"
+                                                class="saved-summary-menu-item saved-summary-download"
+                                                data-mode="{{ item.summary_mode }}"
+                                                data-summary-id="saved-summary-data-{{ loop.index }}">
+                                            <span>↓</span>
+                                            <span>Download PDF</span>
+                                        </button>
+
+                                        <div class="saved-summary-menu-divider"></div>
+
+                                        <form method="POST"
+                                              action="{{ url_for('delete_summary', summary_mode=item.summary_mode) }}"
+                                              class="saved-summary-delete-form"
+                                              onsubmit="return confirm('Are you sure you want to delete this saved summary?');">
+
+                                            <button type="submit"
+                                                    class="saved-summary-menu-item delete-item">
+                                                <span>🗑</span>
+                                                <span>Delete</span>
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <script id="saved-summary-data-{{ loop.index }}"
+                                type="application/json">{{ item.summary_text | tojson }}</script>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="no-saved-summaries">
+
+                    <div style="font-size: 30px; margin-bottom: 10px;">
+                        📄
+                    </div>
+
+                    <strong>No summaries generated yet.</strong>
+
+                    <p>
+                        Choose a summary length above to create your first study notes.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </div>
 
     {% endif %}
 
 
-    <!-- SUMMARY CONTENT -->
+    <!-- ERROR MESSAGE -->
 
-    {% if page_type == "summary" and summary %}
+    {% if error_message %}
 
-    <div class="summary-card" id="download-document">
+        <div class="summary-error-card">
 
-        <div class="summary-card-header">
+            <div class="summary-error-icon">!</div>
 
             <div>
-                <span class="summary-document-label">STUDY NOTES</span>
-                <h2>AI Summary</h2>
-                <p>
-                    Here is a simple and exam-friendly summary
-                    generated from your study material.
-                </p>
+
+                <h2>
+                    {% if summary %}
+                        Summary Saving Warning
+                    {% else %}
+                        Unable to Generate Content
+                    {% endif %}
+                </h2>
+
+                <p>{{ error_message }}</p>
+
             </div>
 
-            <div class="summary-document-icon">📘</div>
-
         </div>
 
-        <div id="summary-content"
-             class="formatted-summary">
-        </div>
+    {% endif %}
 
-    </div>
+
+    <!-- SUMMARY DETAIL PAGE -->
+
+    {% if page_type == "summary" and selected_mode and summary %}
+
+        <div class="summary-card" id="download-document">
+
+            <div class="summary-card-header">
+
+                <div>
+
+                    <span class="summary-document-label">
+                        {{ selected_mode|upper }} STUDY NOTES
+                    </span>
+
+                    <h2>{{ selected_mode|capitalize }} AI Summary</h2>
+
+                    <p>
+                        Your {{ selected_mode }}-length study notes
+                        generated from your study material.
+                    </p>
+
+                </div>
+
+                <div class="summary-document-icon">📘</div>
+
+            </div>
+
+            <div id="summary-content" class="formatted-summary"></div>
+
+        </div>
 
     {% endif %}
 
@@ -167,29 +733,32 @@
 
     {% if page_type == "questions" and questions %}
 
-    <div class="summary-card questions-card"
-         id="download-document">
+        <div class="summary-card questions-card" id="download-document">
 
-        <div class="summary-card-header">
+            <div class="summary-card-header">
 
-            <div>
-                <span class="summary-document-label">EXAM PREPARATION</span>
-                <h2>Important Questions</h2>
-                <p>
-                    Practice these questions to prepare
-                    for your examinations.
-                </p>
+                <div>
+
+                    <span class="summary-document-label">
+                        EXAM PREPARATION
+                    </span>
+
+                    <h2>Important Questions</h2>
+
+                    <p>
+                        Practice these questions to prepare
+                        for your examinations.
+                    </p>
+
+                </div>
+
+                <div class="summary-document-icon">📝</div>
+
             </div>
 
-            <div class="summary-document-icon">📝</div>
+            <div id="questions-content" class="formatted-summary"></div>
 
         </div>
-
-        <div id="questions-content"
-             class="formatted-summary">
-        </div>
-
-    </div>
 
     {% endif %}
 
@@ -200,9 +769,7 @@
 
 {% if page_type == "summary" and summary %}
 
-<script id="summary-data" type="application/json">
-    {{ summary | tojson }}
-</script>
+    <script id="summary-data" type="application/json">{{ summary | tojson }}</script>
 
 {% endif %}
 
@@ -211,18 +778,13 @@
 
 {% if page_type == "questions" and questions %}
 
-<script id="questions-data" type="application/json">
-    {{ questions | tojson }}
-</script>
+    <script id="questions-data" type="application/json">{{ questions | tojson }}</script>
 
 {% endif %}
 
 
 <script>
-
-    // =========================================
     // MARKDOWN CONFIGURATION
-    // =========================================
 
     marked.setOptions({
         gfm: true,
@@ -230,9 +792,7 @@
     });
 
 
-    // =========================================
     // RENDER MARKDOWN CONTENT
-    // =========================================
 
     async function renderStudyContent(dataId, contentId) {
 
@@ -246,22 +806,17 @@
         try {
 
             const markdownText = JSON.parse(dataElement.textContent);
-
             const renderedHTML = marked.parse(markdownText);
 
             contentElement.innerHTML = DOMPurify.sanitize(renderedHTML);
 
-            // Render mathematical expressions only if MathJax is available.
             if (
                 window.MathJax &&
                 MathJax.startup &&
                 typeof MathJax.typesetPromise === "function"
             ) {
-
                 await MathJax.startup.promise;
-
                 await MathJax.typesetPromise([contentElement]);
-
             }
 
         } catch (error) {
@@ -270,22 +825,765 @@
 
             contentElement.textContent =
                 "Unable to display the generated content. Please refresh the page.";
+        }
+    }
+
+
+    // RENDER SUMMARY OR IMPORTANT QUESTIONS
+
+    const summaryRenderPromise = renderStudyContent(
+        "summary-data",
+        "summary-content"
+    );
+
+    const questionsRenderPromise = renderStudyContent(
+        "questions-data",
+        "questions-content"
+    );
+
+
+    // =========================================
+    // PDF PAGE BREAK HELPERS
+    // =========================================
+
+    function getPDFPageBreakPositions(clone, captureWidth, scale) {
+
+        const cloneRect = clone.getBoundingClientRect();
+
+        const blockBreaks = [];
+        const lineBreaks = [];
+
+        const addPosition = function(collection, position) {
+
+            if (!Number.isFinite(position)) {
+                return;
+            }
+
+            const pixelPosition = Math.round(position * scale);
+
+            if (pixelPosition > 0) {
+                collection.push(pixelPosition);
+            }
+        };
+
+        /*
+         * These elements are treated as complete content blocks.
+         * The PDF will try to finish a page after one of these
+         * elements instead of cutting through its content.
+         */
+
+        const blockSelector = [
+            "p",
+            "li",
+            "tr",
+            "pre",
+            "blockquote",
+            "img",
+            "figure",
+            "hr",
+            "table"
+        ].join(",");
+
+        clone.querySelectorAll(blockSelector).forEach(function(element) {
+
+            const rect = element.getBoundingClientRect();
+
+            if (rect.height > 0) {
+                addPosition(
+                    blockBreaks,
+                    rect.bottom - cloneRect.top
+                );
+            }
+
+        });
+
+        /*
+         * Keep headings together with the first following content
+         * block whenever possible.
+         */
+
+        clone.querySelectorAll(
+            "h1, h2, h3, h4, h5, h6"
+        ).forEach(function(heading) {
+
+            let nextElement = heading.nextElementSibling;
+
+            while (
+                nextElement &&
+                (
+                    nextElement.matches("script, style") ||
+                    nextElement.getBoundingClientRect().height === 0
+                )
+            ) {
+                nextElement = nextElement.nextElementSibling;
+            }
+
+            if (!nextElement) {
+                const rect = heading.getBoundingClientRect();
+
+                addPosition(
+                    blockBreaks,
+                    rect.bottom - cloneRect.top
+                );
+
+                return;
+            }
+
+            /*
+             * If a heading is followed by a list, keep it with
+             * the first list item rather than moving the entire list.
+             */
+
+            if (nextElement.matches("ul, ol")) {
+
+                const firstItem = nextElement.querySelector("li");
+
+                if (firstItem) {
+
+                    const rect = firstItem.getBoundingClientRect();
+
+                    addPosition(
+                        blockBreaks,
+                        rect.bottom - cloneRect.top
+                    );
+
+                } else {
+
+                    const rect = nextElement.getBoundingClientRect();
+
+                    addPosition(
+                        blockBreaks,
+                        rect.bottom - cloneRect.top
+                    );
+
+                }
+
+            } else if (nextElement.matches("table")) {
+
+                const firstRow = nextElement.querySelector("tr");
+
+                if (firstRow) {
+
+                    const rect = firstRow.getBoundingClientRect();
+
+                    addPosition(
+                        blockBreaks,
+                        rect.bottom - cloneRect.top
+                    );
+
+                } else {
+
+                    const rect = nextElement.getBoundingClientRect();
+
+                    addPosition(
+                        blockBreaks,
+                        rect.bottom - cloneRect.top
+                    );
+
+                }
+
+            } else {
+
+                const rect = nextElement.getBoundingClientRect();
+
+                addPosition(
+                    blockBreaks,
+                    rect.bottom - cloneRect.top
+                );
+
+            }
+
+        });
+
+        /*
+         * Collect individual text-line boundaries as a fallback.
+         * This helps prevent a word or text line from being cut
+         * when a single content block is taller than a page.
+         */
+
+        const textWalker = document.createTreeWalker(
+            clone,
+            NodeFilter.SHOW_TEXT,
+            {
+                acceptNode: function(node) {
+
+                    if (!node.nodeValue || !node.nodeValue.trim()) {
+                        return NodeFilter.FILTER_REJECT;
+                    }
+
+                    const parent = node.parentElement;
+
+                    if (
+                        !parent ||
+                        parent.closest("script, style, noscript")
+                    ) {
+                        return NodeFilter.FILTER_REJECT;
+                    }
+
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+            }
+        );
+
+        let textNode;
+
+        while ((textNode = textWalker.nextNode())) {
+
+            const range = document.createRange();
+
+            range.selectNodeContents(textNode);
+
+            const rects = range.getClientRects();
+
+            for (let i = 0; i < rects.length; i++) {
+
+                addPosition(
+                    lineBreaks,
+                    rects[i].bottom - cloneRect.top
+                );
+
+            }
+
+            range.detach();
+
+        }
+
+        const sortAndClean = function(values) {
+
+            return [...new Set(values)]
+                .filter(value => Number.isFinite(value))
+                .sort((a, b) => a - b);
+
+        };
+
+        return {
+            blockBreaks: sortAndClean(blockBreaks),
+            lineBreaks: sortAndClean(lineBreaks)
+        };
+    }
+
+
+    // =========================================
+    // SELECT A SAFE PAGE END
+    // =========================================
+
+    function findSafePDFPageEnd(
+        currentY,
+        idealEnd,
+        blockBreaks,
+        lineBreaks,
+        imageHeight
+    ) {
+
+        const minimumUsefulPageHeight =
+            Math.floor((idealEnd - currentY) * 0.50);
+
+        const minimumEnd =
+            currentY + minimumUsefulPageHeight;
+
+        /*
+         * First preference: complete content-block boundaries.
+         */
+
+        const validBlockBreaks = blockBreaks.filter(function(position) {
+
+            return (
+                position > minimumEnd &&
+                position <= idealEnd &&
+                position < imageHeight
+            );
+
+        });
+
+        if (validBlockBreaks.length > 0) {
+            return validBlockBreaks[validBlockBreaks.length - 1];
+        }
+
+        /*
+         * Second preference: a text-line boundary.
+         * This is useful for unusually long paragraphs or code blocks.
+         */
+
+        const validLineBreaks = lineBreaks.filter(function(position) {
+
+            return (
+                position > minimumEnd &&
+                position <= idealEnd &&
+                position < imageHeight
+            );
+
+        });
+
+        if (validLineBreaks.length > 0) {
+            return validLineBreaks[validLineBreaks.length - 1];
+        }
+
+        /*
+         * Final fallback: use the normal page boundary.
+         * This prevents an oversized block from creating
+         * an excessively short or empty page.
+         */
+
+        return Math.min(idealEnd, imageHeight);
+    }
+
+
+    // =========================================
+    // PDF GENERATION USING HTML2CANVAS + JSPDF
+    // =========================================
+
+    async function downloadStudyPDF(mode = null, customDocument = null) {
+
+        const sourceDocument =
+            customDocument ||
+            document.getElementById("download-document");
+
+        if (!sourceDocument) {
+            throw new Error("PDF content was not found.");
+        }
+
+        if (typeof html2canvas === "undefined") {
+            throw new Error("The PDF capture library could not be loaded.");
+        }
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            throw new Error("The PDF document library could not be loaded.");
+        }
+
+        if (!sourceDocument.innerText.trim()) {
+            throw new Error("The document does not contain any rendered content.");
+        }
+
+        const pdfName = {{ pdf_name | tojson }};
+        const pageType = {{ page_type | tojson }};
+        const selectedMode = {{ selected_mode | default('', true) | tojson }};
+
+        const cleanFilename = (pdfName || "Study_Material")
+            .replace(/\.pdf$/i, "")
+            .replace(/[^a-zA-Z0-9-_ ]/g, "")
+            .trim();
+
+        let featureName = "Important_Questions";
+
+        if (pageType !== "questions") {
+
+            const modeName = mode || selectedMode || "medium";
+
+            featureName =
+                "Summary_" +
+                modeName.charAt(0).toUpperCase() +
+                modeName.slice(1);
+        }
+
+        const filename =
+            "StudyMate_AI_" +
+            (cleanFilename || "Study_Material") +
+            "_" +
+            featureName +
+            ".pdf";
+
+        /*
+         * Use a fixed capture width and a separate temporary stage.
+         */
+
+        const captureWidth = 794;
+        const captureScale = 2;
+
+        const stage = document.createElement("div");
+
+        stage.style.cssText = [
+            "position:fixed",
+            "left:-10000px",
+            "top:0",
+            `width:${captureWidth}px`,
+            "height:auto",
+            "margin:0",
+            "padding:0",
+            "overflow:visible",
+            "background:#ffffff",
+            "pointer-events:none",
+            "z-index:-1"
+        ].join(";");
+
+        const clone = sourceDocument.cloneNode(true);
+
+        clone.removeAttribute("id");
+
+        clone.style.cssText = [
+            "display:block",
+            "position:relative",
+            `width:${captureWidth}px`,
+            `min-width:${captureWidth}px`,
+            `max-width:${captureWidth}px`,
+            "height:auto",
+            "min-height:0",
+            "margin:0",
+            "padding:30px",
+            "box-sizing:border-box",
+            "background:#ffffff",
+            "color:#253858",
+            "font-family:Arial,Helvetica,sans-serif",
+            "font-size:14px",
+            "line-height:1.6",
+            "overflow:visible",
+            "float:none",
+            "column-count:1",
+            "columns:1",
+            "transform:none",
+            "box-shadow:none"
+        ].join(";");
+
+        /*
+         * Normalize all elements for consistent PDF width.
+         */
+
+        clone.querySelectorAll("*").forEach(function(node) {
+
+            node.style.setProperty("box-sizing", "border-box", "important");
+            node.style.setProperty("max-width", "100%", "important");
+            node.style.setProperty("float", "none", "important");
+            node.style.setProperty("column-count", "1", "important");
+            node.style.setProperty("columns", "1", "important");
+            node.style.setProperty("transform", "none", "important");
+            node.style.setProperty("box-shadow", "none", "important");
+
+        });
+
+        /*
+         * Prevent awkward splitting inside common content blocks.
+         * The manual page-break calculation below uses their actual
+         * positions to decide where each page should end.
+         */
+
+        clone.querySelectorAll(
+            "h1, h2, h3, h4, h5, h6, p, li, tr, pre, blockquote, figure"
+        ).forEach(function(node) {
+
+            node.style.setProperty(
+                "break-inside",
+                "avoid",
+                "important"
+            );
+
+            node.style.setProperty(
+                "page-break-inside",
+                "avoid",
+                "important"
+            );
+
+        });
+
+        /*
+         * Keep tables at the full available width.
+         */
+
+        clone.querySelectorAll("table").forEach(function(table) {
+
+            table.style.setProperty("display", "table", "important");
+            table.style.setProperty("width", "100%", "important");
+            table.style.setProperty("max-width", "100%", "important");
+            table.style.setProperty("table-layout", "fixed", "important");
+            table.style.setProperty("border-collapse", "collapse", "important");
+            table.style.setProperty("overflow", "visible", "important");
+
+        });
+
+        clone.querySelectorAll("th, td").forEach(function(cell) {
+
+            cell.style.setProperty("overflow-wrap", "anywhere", "important");
+            cell.style.setProperty("word-break", "normal", "important");
+            cell.style.setProperty("white-space", "normal", "important");
+            cell.style.setProperty("max-width", "100%", "important");
+
+        });
+
+        /*
+         * Remove controls that should not appear in the PDF.
+         */
+
+        clone.querySelectorAll(
+            ".no-pdf, form, button, select, input, textarea"
+        ).forEach(function(node) {
+            node.remove();
+        });
+
+        /*
+         * Ensure text and code blocks wrap inside the page.
+         */
+
+        clone.querySelectorAll(
+            "p, li, ul, ol, h1, h2, h3, h4, pre, code, blockquote"
+        ).forEach(function(node) {
+
+            node.style.setProperty("overflow-wrap", "anywhere", "important");
+            node.style.setProperty("max-width", "100%", "important");
+
+        });
+
+        clone.querySelectorAll("pre").forEach(function(node) {
+
+            node.style.setProperty("white-space", "pre-wrap", "important");
+            node.style.setProperty("word-break", "break-word", "important");
+            node.style.setProperty("overflow", "visible", "important");
+
+        });
+
+        stage.appendChild(clone);
+        document.body.appendChild(stage);
+
+        try {
+
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+
+            /*
+             * Typeset mathematical expressions in the PDF clone.
+             */
+
+            if (
+                window.MathJax &&
+                typeof MathJax.typesetPromise === "function"
+            ) {
+                await MathJax.startup.promise;
+                await MathJax.typesetPromise([clone]);
+            }
+
+            await new Promise(resolve => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(resolve);
+                });
+            });
+
+            if (
+                !clone.innerText.trim() ||
+                clone.getBoundingClientRect().height < 50
+            ) {
+                throw new Error("The PDF capture area is empty.");
+            }
+
+            /*
+             * Calculate safe page-break positions after the layout
+             * and MathJax rendering are complete.
+             */
+
+            const pageBreakPositions = getPDFPageBreakPositions(
+                clone,
+                captureWidth,
+                captureScale
+            );
+
+            /*
+             * Capture the complete document at a consistent width.
+             */
+
+            const canvas = await html2canvas(clone, {
+
+                scale: captureScale,
+                useCORS: true,
+                allowTaint: false,
+                backgroundColor: "#ffffff",
+                logging: false,
+
+                width: captureWidth,
+                windowWidth: captureWidth,
+
+                scrollX: 0,
+                scrollY: 0,
+
+                x: 0,
+                y: 0,
+
+                imageTimeout: 15000
+
+            });
+
+            if (!canvas || !canvas.width || !canvas.height) {
+                throw new Error("The PDF image could not be created.");
+            }
+
+            /*
+             * Create A4 PDF pages.
+             */
+
+            const { jsPDF } = window.jspdf;
+
+            const pdf = new jsPDF({
+                orientation: "portrait",
+                unit: "mm",
+                format: "a4",
+                compress: true
+            });
+
+            const pageWidth = 210;
+            const pageHeight = 297;
+
+            const margin = 10;
+
+            const printableWidth = pageWidth - (margin * 2);
+            const printableHeight = pageHeight - (margin * 2);
+
+            const imageWidth = canvas.width;
+            const capturedImageHeight = canvas.height;
+
+            /*
+             * html2canvas also captures the summary card's bottom padding
+             * and border. Those decorative pixels can extend the canvas far
+             * enough to create an otherwise empty final PDF page.
+             *
+             * Find the last real content position using the same measured
+             * text-line and content-block boundaries used for pagination.
+             * Keep a small 30 CSS-pixel bottom breathing space after it.
+             * All positions here are already multiplied by captureScale.
+             */
+            const contentPositions = [
+                ...pageBreakPositions.blockBreaks,
+                ...pageBreakPositions.lineBreaks
+            ].filter(function(position) {
+                return (
+                    Number.isFinite(position) &&
+                    position > 0 &&
+                    position <= capturedImageHeight
+                );
+            });
+
+            const lastContentBottom = contentPositions.length
+                ? Math.max(...contentPositions)
+                : capturedImageHeight;
+
+            const bottomContentPadding = 30 * captureScale;
+
+            const imageHeight = Math.min(
+                capturedImageHeight,
+                Math.ceil(lastContentBottom + bottomContentPadding)
+            );
+
+            const pixelsPerPage = Math.floor(
+                imageWidth *
+                (printableHeight / printableWidth)
+            );
+
+            let currentY = 0;
+            let pageNumber = 0;
+
+            /*
+             * Split the canvas using safe content boundaries.
+             * This replaces the previous fixed-height slicing.
+             */
+
+            while (currentY < imageHeight) {
+
+                const idealEnd = Math.min(
+                    currentY + pixelsPerPage,
+                    imageHeight
+                );
+
+                let pageEnd = findSafePDFPageEnd(
+                    currentY,
+                    idealEnd,
+                    pageBreakPositions.blockBreaks,
+                    pageBreakPositions.lineBreaks,
+                    imageHeight
+                );
+
+                /*
+                 * Ensure progress even if an unusual layout produces
+                 * an invalid or repeated boundary.
+                 */
+
+                if (
+                    !Number.isFinite(pageEnd) ||
+                    pageEnd <= currentY
+                ) {
+                    pageEnd = idealEnd;
+                }
+
+                pageEnd = Math.min(pageEnd, imageHeight);
+
+                const sliceHeight = Math.floor(pageEnd - currentY);
+
+                if (sliceHeight <= 0) {
+                    throw new Error("Could not calculate the PDF page layout.");
+                }
+
+                const pageCanvas = document.createElement("canvas");
+
+                pageCanvas.width = imageWidth;
+                pageCanvas.height = sliceHeight;
+
+                const pageContext = pageCanvas.getContext("2d");
+
+                if (!pageContext) {
+                    throw new Error("Could not prepare a PDF page.");
+                }
+
+                pageContext.fillStyle = "#ffffff";
+
+                pageContext.fillRect(
+                    0,
+                    0,
+                    pageCanvas.width,
+                    pageCanvas.height
+                );
+
+                pageContext.drawImage(
+                    canvas,
+                    0,
+                    currentY,
+                    imageWidth,
+                    sliceHeight,
+                    0,
+                    0,
+                    imageWidth,
+                    sliceHeight
+                );
+
+                const pageImage = pageCanvas.toDataURL(
+                    "image/jpeg",
+                    0.95
+                );
+
+                const renderedHeight =
+                    (sliceHeight / imageWidth) * printableWidth;
+
+                if (pageNumber > 0) {
+                    pdf.addPage();
+                }
+
+                pdf.addImage(
+                    pageImage,
+                    "JPEG",
+                    margin,
+                    margin,
+                    printableWidth,
+                    renderedHeight,
+                    undefined,
+                    "FAST"
+                );
+
+                currentY += sliceHeight;
+                pageNumber++;
+
+                pageCanvas.width = 1;
+                pageCanvas.height = 1;
+            }
+
+            pdf.save(filename);
+
+        } finally {
+
+            /*
+             * Always remove the temporary capture stage.
+             */
+
+            stage.remove();
 
         }
     }
 
 
     // =========================================
-    // RENDER SUMMARY OR IMPORTANT QUESTIONS
-    // =========================================
-
-    renderStudyContent("summary-data", "summary-content");
-
-    renderStudyContent("questions-data", "questions-content");
-
-
-    // =========================================
-    // DOWNLOAD CONTENT AS PDF
+    // DETAIL PAGE DOWNLOAD BUTTON
     // =========================================
 
     const downloadButton =
@@ -293,79 +1591,21 @@
 
     if (downloadButton) {
 
-        downloadButton.addEventListener("click", async function () {
+        downloadButton.addEventListener("click", async function() {
 
-            const downloadDocument =
-                document.getElementById("download-document");
+            const originalText = downloadButton.innerHTML;
 
-            if (!downloadDocument) {
-                return;
-            }
-
-            const pdfName = {{ pdf_name | tojson }};
-            const pageType = {{ page_type | tojson }};
-
-            const cleanFilename = (pdfName || "Study_Material")
-                .replace(/\.pdf$/i, "")
-                .replace(/[^a-zA-Z0-9-_ ]/g, "")
-                .trim();
-
-            const featureName =
-                pageType === "questions"
-                    ? "Important_Questions"
-                    : "Summary";
-
-            const pdfFilename =
-                "StudyMate_AI_" +
-                (cleanFilename || "Study_Material") +
-                "_" + featureName + ".pdf";
-
-            const originalText = downloadButton.innerText;
-
-            downloadButton.innerText = "Preparing PDF...";
+            downloadButton.innerHTML = "Preparing PDF...";
             downloadButton.disabled = true;
 
             try {
 
-                // Ensure formulas are rendered before PDF generation.
-                if (window.MathJax && window.MathJax.typesetPromise) {
-                    await MathJax.typesetPromise([downloadDocument]);
-                }
+                await Promise.all([
+                    summaryRenderPromise,
+                    questionsRenderPromise
+                ]);
 
-                const options = {
-
-                    margin: [12, 12, 12, 12],
-
-                    filename: pdfFilename,
-
-                    image: {
-                        type: "jpeg",
-                        quality: 0.98
-                    },
-
-                    html2canvas: {
-                        scale: 2,
-                        useCORS: true,
-                        backgroundColor: "#ffffff",
-                        logging: false
-                    },
-
-                    jsPDF: {
-                        unit: "mm",
-                        format: "a4",
-                        orientation: "portrait"
-                    },
-
-                    pagebreak: {
-                        mode: ["css", "legacy"]
-                    }
-
-                };
-
-                await html2pdf()
-                    .set(options)
-                    .from(downloadDocument)
-                    .save();
+                await downloadStudyPDF();
 
             } catch (error) {
 
@@ -377,7 +1617,7 @@
 
             } finally {
 
-                downloadButton.innerText = originalText;
+                downloadButton.innerHTML = originalText;
                 downloadButton.disabled = false;
 
             }
@@ -385,6 +1625,242 @@
         });
 
     }
+
+
+    // =========================================
+    // SUMMARY CARD PREVIEWS
+    // =========================================
+
+    document.querySelectorAll(
+        ".saved-summary-preview"
+    ).forEach(function(preview) {
+
+        const markdownText = preview.dataset.preview || "";
+
+        const plainText = markdownText
+            .replace(/#{1,6}\s/g, "")
+            .replace(/\*\*(.*?)\*\*/g, "$1")
+            .replace(/\*(.*?)\*/g, "$1")
+            .replace(/`(.*?)`/g, "$1")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/^\s*[-*+]\s/gm, "")
+            .replace(/\n+/g, " ")
+            .trim();
+
+        preview.textContent =
+            plainText.length > 230
+                ? plainText.substring(0, 230) + "..."
+                : plainText;
+
+    });
+
+
+    // =========================================
+    // THREE-DOT MENU
+    // =========================================
+
+    document.querySelectorAll(
+        ".saved-summary-menu-trigger"
+    ).forEach(function(trigger) {
+
+        trigger.addEventListener("click", function(event) {
+
+            event.stopPropagation();
+
+            const currentMenu =
+                trigger.closest(".saved-summary-menu");
+
+            const wasOpen =
+                currentMenu.classList.contains("open");
+
+            document.querySelectorAll(
+                ".saved-summary-menu"
+            ).forEach(function(menu) {
+
+                menu.classList.remove("open");
+
+                const menuTrigger =
+                    menu.querySelector(".saved-summary-menu-trigger");
+
+                if (menuTrigger) {
+                    menuTrigger.setAttribute("aria-expanded", "false");
+                }
+
+            });
+
+            if (!wasOpen) {
+
+                currentMenu.classList.add("open");
+
+                trigger.setAttribute("aria-expanded", "true");
+
+            }
+
+        });
+
+    });
+
+
+    // CLOSE MENUS WHEN CLICKING OUTSIDE
+
+    document.addEventListener("click", function(event) {
+
+        if (!event.target.closest(".saved-summary-menu")) {
+
+            document.querySelectorAll(
+                ".saved-summary-menu"
+            ).forEach(function(menu) {
+
+                menu.classList.remove("open");
+
+                const trigger =
+                    menu.querySelector(".saved-summary-menu-trigger");
+
+                if (trigger) {
+                    trigger.setAttribute("aria-expanded", "false");
+                }
+
+            });
+
+        }
+
+    });
+
+
+    // =========================================
+    // DIRECT DOWNLOAD FROM SUMMARY LIBRARY
+    // =========================================
+
+    document.querySelectorAll(
+        ".saved-summary-download"
+    ).forEach(function(button) {
+
+        button.addEventListener("click", async function() {
+
+            const mode = button.dataset.mode;
+            const summaryDataId = button.dataset.summaryId;
+
+            const dataElement =
+                document.getElementById(summaryDataId);
+
+            if (!dataElement) {
+                alert("Saved summary data could not be found.");
+                return;
+            }
+
+            const originalText = button.innerHTML;
+
+            button.disabled = true;
+            button.innerHTML = "<span>Preparing PDF...</span>";
+
+            try {
+
+                const markdownText =
+                    JSON.parse(dataElement.textContent);
+
+                if (!markdownText || !markdownText.trim()) {
+                    throw new Error("Saved summary content is empty.");
+                }
+
+                /*
+                 * Create the document without attaching it to the
+                 * visible page.
+                 */
+
+                const temporaryDocument =
+                    document.createElement("div");
+
+                temporaryDocument.className = "summary-card";
+
+                temporaryDocument.style.cssText = [
+                    "display:block",
+                    "position:relative",
+                    "width:794px",
+                    "min-width:794px",
+                    "max-width:794px",
+                    "height:auto",
+                    "margin:0",
+                    "padding:30px",
+                    "box-sizing:border-box",
+                    "background:#ffffff",
+                    "color:#253858",
+                    "font-family:Arial,Helvetica,sans-serif",
+                    "font-size:14px",
+                    "line-height:1.6",
+                    "overflow:visible"
+                ].join(";");
+
+                const header = document.createElement("div");
+                header.className = "summary-card-header";
+
+                const headerText = document.createElement("div");
+
+                const label = document.createElement("span");
+                label.className = "summary-document-label";
+                label.textContent = mode.toUpperCase() + " STUDY NOTES";
+
+                const heading = document.createElement("h2");
+                heading.textContent =
+                    mode.charAt(0).toUpperCase() +
+                    mode.slice(1) +
+                    " AI Summary";
+
+                const description = document.createElement("p");
+                description.textContent =
+                    "Your saved study notes generated by StudyMate AI.";
+
+                headerText.appendChild(label);
+                headerText.appendChild(heading);
+                headerText.appendChild(description);
+
+                const icon = document.createElement("div");
+                icon.className = "summary-document-icon";
+                icon.textContent = "📘";
+
+                header.appendChild(headerText);
+                header.appendChild(icon);
+
+                const contentElement = document.createElement("div");
+                contentElement.className = "formatted-summary";
+
+                contentElement.innerHTML =
+                    DOMPurify.sanitize(marked.parse(markdownText));
+
+                temporaryDocument.appendChild(header);
+                temporaryDocument.appendChild(contentElement);
+
+                /*
+                 * Render MathJax before PDF capture.
+                 */
+
+                if (
+                    window.MathJax &&
+                    typeof MathJax.typesetPromise === "function"
+                ) {
+                    await MathJax.startup.promise;
+                    await MathJax.typesetPromise([temporaryDocument]);
+                }
+
+                await downloadStudyPDF(mode, temporaryDocument);
+
+            } catch (error) {
+
+                console.error("Saved summary PDF error:", error);
+
+                alert(
+                    "The PDF could not be generated. Please try again."
+                );
+
+            } finally {
+
+                button.innerHTML = originalText;
+                button.disabled = false;
+
+            }
+
+        });
+
+    });
 
 </script>
 

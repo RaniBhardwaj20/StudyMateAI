@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 import os
 from dotenv import load_dotenv
 import uuid
@@ -479,17 +479,10 @@ def get_current_pdf_text():
         return None
 
 
-
-
-# ============================================================
-# GEMINI HELPER
-# ============================================================
-
 def ask_gemini(prompt):
     """
-    Sends a prompt to Gemini and returns the response text.
-    Retries temporary server errors up to two times.
-    Does not retry quota or rate-limit errors.
+    Sends a prompt to Gemini and returns response text.
+    Retries temporary server errors and logs actual API errors.
     """
 
     if not client:
@@ -501,13 +494,13 @@ def ask_gemini(prompt):
     for attempt in range(3):
 
         try:
-
             response = client.models.generate_content(
                 model=GEMINI_MODEL,
                 contents=prompt
             )
 
             if not response or not response.text:
+                print("Gemini returned an empty response.")
                 return None, "Gemini returned an empty response."
 
             return response.text.strip(), None
@@ -516,30 +509,50 @@ def ask_gemini(prompt):
 
             error_message = str(e)
 
+            # Extract the actual HTTP status code when available.
+            error_code = getattr(e, "code", None)
+            error_status = str(getattr(e, "status", "")).upper()
+
+            try:
+                status_code = int(error_code)
+            except (TypeError, ValueError):
+                status_code = None
+
+            print(
+                f"Gemini API error | "
+                f"Type: {type(e).__name__} | "
+                f"Code: {error_code} | "
+                f"Status: {error_status} | "
+                f"Details: {error_message}"
+            )
+
             # Authentication errors
-            if "401" in error_message or "403" in error_message:
-
-                print("Gemini authentication error.")
-
+            if status_code in (401, 403):
                 return None, (
                     "Gemini API authorization failed. "
                     "Please check your API key."
                 )
 
-            # API quota or rate-limit errors
-            if "429" in error_message or "RESOURCE_EXHAUSTED" in error_message:
-
-                print("Gemini API quota limit reached.")
-
+            # Quota and rate-limit errors
+            if (
+                status_code == 429
+                or "RESOURCE_EXHAUSTED" in error_message.upper()
+            ):
                 return None, (
                     "Gemini API request limit reached. "
                     "Please wait before trying again."
                 )
 
             # Temporary server errors
-            temporary_errors = ("500", "502", "503", "504")
+            temporary_codes = (500, 502, 503, 504)
 
-            if any(code in error_message for code in temporary_errors):
+            if (
+                status_code in temporary_codes
+                or any(
+                    code in error_status
+                    for code in ("INTERNAL", "UNAVAILABLE")
+                )
+            ):
 
                 print(
                     f"Gemini temporary server error. "
@@ -556,8 +569,6 @@ def ask_gemini(prompt):
                 )
 
             # Other errors
-            print("Gemini request failed:", type(e).__name__)
-
             return None, (
                 "Unable to generate the AI response right now. "
                 "Please try again."
@@ -1161,7 +1172,6 @@ def register():
 
     return render_template("register.html")
 
-
 # ============================================================
 # DASHBOARD
 # ============================================================
@@ -1253,8 +1263,8 @@ def dashboard():
         )
 
         # Default values
-        summary_completed = 0
-        questions_completed = 0
+        summary_count = 0
+        questions_count = 0
 
         # =========================================
         # 4. SELECTED PDF PROGRESS
@@ -1264,33 +1274,36 @@ def dashboard():
 
             material_id = active_material["material_id"]
 
+            # Count actually saved summary modes
             cursor.execute(
                 """
-                SELECT
-                    COALESCE(summary_completed, 0)
-                        AS summary_completed,
+                SELECT COUNT(DISTINCT summary_mode) AS summary_count
 
-                    COALESCE(questions_completed, 0)
-                        AS questions_completed
+                FROM study_summaries
 
-                FROM material_progress
+                WHERE material_id = %s
+                  AND summary_mode IN ('short', 'medium', 'long')
+                """,
+                (material_id,)
+            )
+
+            summary_result = cursor.fetchone()
+            summary_count = summary_result["summary_count"]
+
+            # Count generated question sets
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS questions_count
+
+                FROM important_question_sets
 
                 WHERE material_id = %s
                 """,
                 (material_id,)
             )
 
-            progress_result = cursor.fetchone()
-
-            if progress_result:
-
-                summary_completed = progress_result[
-                    "summary_completed"
-                ]
-
-                questions_completed = progress_result[
-                    "questions_completed"
-                ]
+            questions_result = cursor.fetchone()
+            questions_count = questions_result["questions_count"]
 
             # Quiz statistics for selected PDF
             cursor.execute(
@@ -1334,8 +1347,8 @@ def dashboard():
 
             # Calculate PDF activity progress
             completed_activities = (
-                int(bool(summary_completed))
-                + int(bool(questions_completed))
+                int(summary_count > 0)
+                + int(questions_count > 0)
                 + int(quiz_count > 0)
                 + int(tutor_count > 0)
             )
@@ -1430,36 +1443,24 @@ def dashboard():
             """
             SELECT
 
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN mp.summary_completed = 1
-                            THEN 1
-                            ELSE 0
-                        END
-                    ),
-                    0
+                (
+                    SELECT COUNT(*)
+                    FROM study_summaries ss
+                    INNER JOIN study_materials sm
+                        ON ss.material_id = sm.material_id
+                    WHERE sm.user_id = %s
+                      AND ss.summary_mode IN ('short', 'medium', 'long')
                 ) AS summaries_count,
 
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN mp.questions_completed = 1
-                            THEN 1
-                            ELSE 0
-                        END
-                    ),
-                    0
+                (
+                    SELECT COUNT(*)
+                    FROM important_question_sets iqs
+                    INNER JOIN study_materials sm
+                        ON iqs.material_id = sm.material_id
+                    WHERE sm.user_id = %s
                 ) AS questions_count
-
-            FROM study_materials sm
-
-            LEFT JOIN material_progress mp
-                ON sm.material_id = mp.material_id
-
-            WHERE sm.user_id = %s
             """,
-            (user_id,)
+            (user_id, user_id)
         )
 
         study_progress_result = cursor.fetchone()
@@ -1468,9 +1469,12 @@ def dashboard():
             "summaries_count"
         ]
 
-        questions_count = study_progress_result[
+        account_questions_count = study_progress_result[
             "questions_count"
         ]
+
+        if not active_material:
+            questions_count = account_questions_count
 
         # =========================================
         # 7. ACCOUNT-WIDE QUIZ STATISTICS
@@ -1588,12 +1592,11 @@ def dashboard():
             material_count=material_count,
             tutor_count=tutor_count,
 
-            summary_completed=summary_completed,
-            questions_completed=questions_completed,
+            summary_count=summary_count,
+            questions_count=questions_count,
 
             # Account-wide statistics
             summaries_count=summaries_count,
-            questions_count=questions_count,
             overall_quiz_count=overall_quiz_count,
             overall_tutor_count=overall_tutor_count,
             quiz_accuracy=quiz_accuracy,
@@ -2474,7 +2477,6 @@ def clear_pdf():
 
 
 
-
 # ============================================================
 # SUMMARY
 # ============================================================
@@ -2502,6 +2504,91 @@ def summary():
         material.get("original_filename")
         or material["filename"]
     )
+
+    # ========================================================
+    # SUMMARY MODE SELECTION
+    # ========================================================
+
+    summary_mode = request.args.get(
+        "mode", ""
+    ).strip().lower()
+
+    if summary_mode not in ["short", "medium", "long"]:
+        summary_mode = None
+
+    auto_download = request.args.get("download") == "1"
+
+    # ========================================================
+    # GET PREVIOUSLY GENERATED SUMMARIES
+    # ========================================================
+
+    def get_saved_summaries():
+
+        saved_summaries = []
+
+        connection = get_db_connection()
+
+        if connection is None:
+            return saved_summaries
+
+        cursor = None
+
+        try:
+
+            cursor = connection.cursor(dictionary=True)
+
+            cursor.execute(
+                """
+                SELECT summary_mode, summary_text, generated_at
+                FROM study_summaries
+                WHERE material_id = %s
+                  AND summary_mode IN ('short', 'medium', 'long')
+                ORDER BY FIELD(
+                    summary_mode,
+                    'short',
+                    'medium',
+                    'long'
+                )
+                """,
+                (material_id,)
+            )
+
+            saved_summaries = cursor.fetchall()
+
+        except Exception as e:
+
+            print("Saved summaries loading error:", e)
+
+        finally:
+
+            if cursor:
+                cursor.close()
+
+            connection.close()
+
+        return saved_summaries
+
+    # ========================================================
+    # COMMON PAGE RENDERING
+    # ========================================================
+
+    def render_summary_page(
+        summary_text=None,
+        error_message=None,
+        saved_summaries=None
+    ):
+
+        return render_template(
+            "study_summary.html",
+            summary=summary_text,
+            questions=None,
+            pdf_name=pdf_name,
+            page_type="summary",
+            selected_mode=summary_mode,
+            error_message=error_message,
+            saved_summaries=saved_summaries or [],
+            auto_download=auto_download
+        )
 
     # ========================================================
     # MARK SUMMARY COMPLETED
@@ -2551,6 +2638,7 @@ def summary():
 
     # ========================================================
     # MARK SUMMARY PENDING
+    # Keep completed if another summary mode exists.
     # ========================================================
 
     def mark_summary_pending():
@@ -2568,13 +2656,30 @@ def summary():
 
             cursor.execute(
                 """
-                INSERT INTO material_progress
-                    (material_id, summary_completed)
-                VALUES (%s, 0)
-                ON DUPLICATE KEY UPDATE
-                    summary_completed = 0
+                SELECT COUNT(*)
+                FROM study_summaries
+                WHERE material_id = %s
                 """,
                 (material_id,)
+            )
+
+            saved_count = cursor.fetchone()[0]
+
+            progress_status = 1 if saved_count > 0 else 0
+
+            cursor.execute(
+                """
+                INSERT INTO material_progress
+                    (material_id, summary_completed)
+                VALUES (%s, %s)
+                ON DUPLICATE KEY UPDATE
+                    summary_completed = %s
+                """,
+                (
+                    material_id,
+                    progress_status,
+                    progress_status
+                )
             )
 
             connection.commit()
@@ -2596,24 +2701,46 @@ def summary():
             connection.close()
 
     # ========================================================
-    # CHECK TEMPORARY CACHE
+    # SHOW SUMMARY LIBRARY / SELECTION PAGE
     # ========================================================
 
-    if cache_key in summary_cache:
+    if not summary_mode:
 
-        mark_summary_completed()
+        saved_summaries = get_saved_summaries()
 
-        return render_template(
-            "study_summary.html",
-            summary=summary_cache[cache_key],
-            questions=None,
-            pdf_name=pdf_name,
-            page_type="summary",
-            error_message=None
+        return render_summary_page(
+            saved_summaries=saved_summaries
         )
 
     # ========================================================
-    # CHECK DATABASE FOR SAVED SUMMARY
+    # CHECK TEMPORARY CACHE
+    # ========================================================
+
+    cached_summaries = summary_cache.get(cache_key)
+
+    # Support previous cache format.
+    if isinstance(cached_summaries, str):
+
+        old_medium_summary = cached_summaries
+
+        summary_cache[cache_key] = {
+            "medium": old_medium_summary
+        }
+
+        cached_summaries = summary_cache[cache_key]
+
+    if isinstance(cached_summaries, dict):
+
+        if cached_summaries.get(summary_mode):
+
+            mark_summary_completed()
+
+            return render_summary_page(
+                cached_summaries[summary_mode]
+            )
+
+    # ========================================================
+    # CHECK DATABASE FOR THIS SUMMARY MODE
     # ========================================================
 
     connection = get_db_connection()
@@ -2631,8 +2758,9 @@ def summary():
                 SELECT summary_text
                 FROM study_summaries
                 WHERE material_id = %s
+                  AND summary_mode = %s
                 """,
-                (material_id,)
+                (material_id, summary_mode)
             )
 
             saved_summary = cursor.fetchone()
@@ -2641,18 +2769,17 @@ def summary():
 
                 summary_text = saved_summary["summary_text"]
 
-                summary_cache[cache_key] = summary_text
+                if not isinstance(
+                    summary_cache.get(cache_key), dict
+                ):
+
+                    summary_cache[cache_key] = {}
+
+                summary_cache[cache_key][summary_mode] = summary_text
 
                 mark_summary_completed()
 
-                return render_template(
-                    "study_summary.html",
-                    summary=summary_text,
-                    questions=None,
-                    pdf_name=pdf_name,
-                    page_type="summary",
-                    error_message=None
-                )
+                return render_summary_page(summary_text)
 
         except Exception as e:
 
@@ -2675,17 +2802,57 @@ def summary():
 
         mark_summary_pending()
 
-        return render_template(
-            "study_summary.html",
-            summary=None,
-            questions=None,
-            pdf_name=pdf_name,
-            page_type="summary",
+        return render_summary_page(
             error_message=(
                 "The PDF could not be read. "
                 "Please upload a readable PDF."
             )
         )
+
+    # ========================================================
+    # SUMMARY LENGTH INSTRUCTIONS
+    # ========================================================
+
+    if summary_mode == "short":
+
+        length_instruction = """
+Create a SHORT summary.
+
+- Focus on the most important concepts.
+- Include essential definitions, formulas and key points.
+- Use concise bullet points and short explanations.
+- Avoid unnecessary examples and repeated information.
+- Make it suitable for quick examination revision.
+- Keep it substantially shorter than a medium summary.
+"""
+
+    elif summary_mode == "medium":
+
+        length_instruction = """
+Create a MEDIUM-length summary.
+
+- Cover all major topics and important subtopics.
+- Explain concepts clearly in simple language.
+- Include important definitions, formulas and comparisons.
+- Include useful examples wherever the material provides them.
+- Use enough detail for BCA examination preparation.
+- Maintain a balance between concise and detailed notes.
+"""
+
+    else:
+
+        length_instruction = """
+Create a LONG and DETAILED summary.
+
+- Cover all important topics and subtopics thoroughly.
+- Explain concepts step by step in simple language.
+- Include definitions, technical terms and formulas.
+- Explain algorithms, procedures, types and comparisons.
+- Include relevant examples from the study material.
+- Preserve important details useful for examinations.
+- Organize the notes into clear sections and subsections.
+- Avoid unnecessary repetition or unrelated information.
+"""
 
     # ========================================================
     # GENERATE SUMMARY
@@ -2696,7 +2863,13 @@ You are StudyMate AI, an AI-powered smart study
 assistant for college students.
 
 Read the study material below and create a clear,
-well-organized, simple and exam-friendly study summary.
+well-organized and exam-friendly study summary.
+
+SELECTED SUMMARY MODE: {summary_mode.upper()}
+
+SUMMARY LENGTH INSTRUCTIONS:
+
+{length_instruction}
 
 IMPORTANT FORMATTING RULES:
 
@@ -2705,7 +2878,7 @@ IMPORTANT FORMATTING RULES:
    # for the main title
    ## for major sections
    ### for subsections
-3. Do NOT use LaTeX at all.
+3. Do NOT use LaTeX.
 4. Do NOT use dollar signs for mathematical expressions.
 5. Write formulas in simple plain text.
 6. Use bullet points for important information.
@@ -2718,13 +2891,12 @@ IMPORTANT FORMATTING RULES:
     formulas, examples and comparisons.
 11. Explain difficult concepts in simple language
     suitable for a BCA college student.
-12. Do not remove important information.
-13. Do not add facts that are not present in the
+12. Do not add facts that are not present in the
     study material.
-14. Organize the summary logically for examination
-    revision.
-15. Use short paragraphs.
-16. Return ONLY the final study summary in Markdown.
+13. Organize the summary logically for examination
+    preparation.
+14. Use short paragraphs.
+15. Return ONLY the final study summary in Markdown.
 
 Study Material:
 
@@ -2737,12 +2909,7 @@ Study Material:
 
         mark_summary_pending()
 
-        return render_template(
-            "study_summary.html",
-            summary=None,
-            questions=None,
-            pdf_name=pdf_name,
-            page_type="summary",
+        return render_summary_page(
             error_message=(
                 error_message
                 or "Unable to generate AI summary. Please try again."
@@ -2750,7 +2917,7 @@ Study Material:
         )
 
     # ========================================================
-    # SAVE SUMMARY PERMANENTLY IN MYSQL
+    # SAVE SUMMARY IN MYSQL
     # ========================================================
 
     connection = get_db_connection()
@@ -2768,26 +2935,32 @@ Study Material:
             cursor.execute(
                 """
                 INSERT INTO study_summaries
-                    (material_id, summary_text)
+                    (material_id, summary_mode, summary_text)
                 VALUES
-                    (%s, %s)
+                    (%s, %s, %s)
                 ON DUPLICATE KEY UPDATE
                     summary_text = VALUES(summary_text),
                     generated_at = CURRENT_TIMESTAMP
                 """,
-                (material_id, summary_text)
+                (
+                    material_id,
+                    summary_mode,
+                    summary_text
+                )
             )
 
             connection.commit()
 
             summary_saved = True
 
-            print("Summary saved successfully in database.")
+            print(
+                f"{summary_mode.capitalize()} summary "
+                "saved successfully in database."
+            )
 
         except Exception as e:
 
             print("Summary saving error:", e)
-
             connection.rollback()
 
         finally:
@@ -2798,12 +2971,18 @@ Study Material:
             connection.close()
 
     # ========================================================
-    # UPDATE CACHE AND PROGRESS ONLY AFTER SAVING
+    # UPDATE CACHE AND PROGRESS AFTER SAVING
     # ========================================================
 
     if summary_saved:
 
-        summary_cache[cache_key] = summary_text
+        if not isinstance(
+            summary_cache.get(cache_key), dict
+        ):
+
+            summary_cache[cache_key] = {}
+
+        summary_cache[cache_key][summary_mode] = summary_text
 
         mark_summary_completed()
 
@@ -2818,26 +2997,887 @@ Study Material:
     save_error = None
 
     if not summary_saved:
+
         save_error = (
             "The summary was generated, but could not be "
             "saved permanently. Please try again later."
         )
 
-    return render_template(
-        "study_summary.html",
-        summary=summary_text,
-        questions=None,
-        pdf_name=pdf_name,
-        page_type="summary",
+    return render_summary_page(
+        summary_text=summary_text,
         error_message=save_error
     )
 
+
 # ============================================================
+# DELETE ONE SAVED SUMMARY
+# ============================================================
+
+@app.route("/delete-summary/<summary_mode>", methods=["POST"])
+def delete_summary(summary_mode):
+
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    if summary_mode not in ["short", "medium", "long"]:
+        flash("Invalid summary selection.", "error")
+        return redirect(url_for("summary"))
+
+    material = get_active_material()
+
+    if not material:
+        flash("Please select a PDF first.", "error")
+        return redirect(url_for("dashboard"))
+
+    material_id = material["material_id"]
+    user_id = session["user_id"]
+
+    connection = get_db_connection()
+
+    if connection is None:
+        flash("Could not connect to the database.", "error")
+        return redirect(url_for("summary"))
+
+    cursor = None
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            DELETE ss
+            FROM study_summaries ss
+            INNER JOIN study_materials sm
+                ON sm.material_id = ss.material_id
+            WHERE ss.material_id = %s
+              AND ss.summary_mode = %s
+              AND sm.user_id = %s
+            """,
+            (material_id, summary_mode, user_id)
+        )
+
+        if cursor.rowcount == 0:
+            connection.rollback()
+            flash("Saved summary not found.", "error")
+            return redirect(url_for("summary"))
+
+        cursor.execute(
+            """
+            SELECT COUNT(*)
+            FROM study_summaries
+            WHERE material_id = %s
+            """,
+            (material_id,)
+        )
+
+        remaining_count = cursor.fetchone()[0]
+
+        cursor.execute(
+            """
+            INSERT INTO material_progress
+                (material_id, summary_completed)
+            VALUES (%s, %s)
+            ON DUPLICATE KEY UPDATE
+                summary_completed = %s
+            """,
+            (
+                material_id,
+                1 if remaining_count > 0 else 0,
+                1 if remaining_count > 0 else 0
+            )
+        )
+
+        connection.commit()
+
+        cache_key = (user_id, material_id)
+
+        if isinstance(summary_cache.get(cache_key), dict):
+            summary_cache[cache_key].pop(summary_mode, None)
+
+        flash(
+            f"{summary_mode.capitalize()} summary deleted successfully.",
+            "success"
+        )
+
+    except Exception as e:
+        connection.rollback()
+        print("Summary deletion error:", e)
+        flash("Unable to delete the summary.", "error")
+
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+    return redirect(url_for("summary"))
+
+
+# ============================================================
+# TOGGLE BOOKMARK FOR AN IMPORTANT QUESTION
+# ============================================================
+
+@app.route("/toggle-question-bookmark/<int:item_id>", methods=["POST"])
+def toggle_question_bookmark(item_id):
+
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+    if "user_id" not in session:
+        if is_ajax:
+            return jsonify(success=False, message="Your session has expired. Please log in again."), 401
+        return redirect(url_for("login"))
+
+    material = get_active_material()
+
+    if not material:
+        message = "Please select a PDF first."
+        if is_ajax:
+            return jsonify(success=False, message=message), 400
+        flash(message, "error")
+        return redirect(url_for("dashboard"))
+
+    material_id = material["material_id"]
+    user_id = session["user_id"]
+    return_to = request.form.get("return_to", "detail")
+
+    connection = get_db_connection()
+
+    if connection is None:
+        message = "Could not connect to the database."
+        if is_ajax:
+            return jsonify(success=False, message=message), 500
+        flash(message, "error")
+        return redirect(url_for("questions"))
+
+    cursor = None
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT qi.item_id, qi.set_id
+            FROM important_question_items qi
+            INNER JOIN important_question_sets qs
+                ON qs.set_id = qi.set_id
+            INNER JOIN study_materials sm
+                ON sm.material_id = qs.material_id
+            WHERE qi.item_id = %s
+              AND qs.material_id = %s
+              AND sm.user_id = %s
+            """,
+            (item_id, material_id, user_id)
+        )
+
+        question = cursor.fetchone()
+
+        if not question:
+            message = "Question not found for the selected PDF."
+            if is_ajax:
+                return jsonify(success=False, message=message), 404
+            flash(message, "error")
+            return redirect(url_for("questions"))
+
+        cursor.execute(
+            """
+            SELECT bookmark_id
+            FROM important_question_bookmarks
+            WHERE user_id = %s AND item_id = %s
+            """,
+            (user_id, item_id)
+        )
+
+        existing_bookmark = cursor.fetchone()
+
+        if existing_bookmark:
+            cursor.execute(
+                """
+                DELETE FROM important_question_bookmarks
+                WHERE user_id = %s AND item_id = %s
+                """,
+                (user_id, item_id)
+            )
+            bookmarked = False
+            message = "Bookmark removed."
+        else:
+            cursor.execute(
+                """
+                INSERT INTO important_question_bookmarks (user_id, item_id)
+                VALUES (%s, %s)
+                """,
+                (user_id, item_id)
+            )
+            bookmarked = True
+            message = "Question bookmarked successfully."
+
+        connection.commit()
+
+        if is_ajax:
+            return jsonify(
+                success=True,
+                bookmarked=bookmarked,
+                message=message
+            )
+
+        flash(message, "success")
+
+        if return_to == "library":
+            return redirect(url_for("questions"))
+
+        return redirect(url_for(
+            "question_set_detail",
+            set_id=question["set_id"]
+        ))
+
+    except Exception as e:
+        if connection:
+            connection.rollback()
+        print("Question bookmark error:", e)
+        message = "Unable to update the bookmark. Please try again."
+        if is_ajax:
+            return jsonify(success=False, message=message), 500
+        flash(message, "error")
+        return redirect(url_for("questions"))
+
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+
+#=============================================================
 # IMPORTANT QUESTIONS
 # ============================================================
 
-@app.route("/questions")
-def questions():
+@app.route("/question-set/<int:set_id>", methods=["GET"], endpoint="question_set_detail")
+@app.route("/questions", methods=["GET", "POST"])
+def questions(set_id=None):
+
+    import json
+    import re
+
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    material = get_active_material()
+
+    # Recover the PDF selection when opening a question-set detail page.
+    if not material and set_id:
+
+        connection = get_db_connection()
+
+        if connection:
+
+            cursor = connection.cursor(dictionary=True)
+
+            try:
+                cursor.execute(
+                    """
+                    SELECT
+                        sm.material_id,
+                        sm.filename,
+                        sm.original_filename
+                    FROM important_question_sets qs
+                    INNER JOIN study_materials sm
+                        ON sm.material_id = qs.material_id
+                    WHERE qs.set_id = %s
+                    AND sm.user_id = %s
+                    """,
+                    (set_id, session["user_id"])
+                )
+
+                material = cursor.fetchone()
+
+                if material:
+                    session["active_material_id"] = material["material_id"]
+
+            finally:
+                cursor.close()
+                connection.close()
+
+    if not material:
+        flash("Please select a PDF first.")
+        return redirect(url_for("dashboard"))
+
+
+    material_id = material["material_id"]
+    user_id = session["user_id"]
+
+    pdf_name = (
+        material.get("original_filename")
+        or material["filename"]
+    )
+    active_set_id = set_id or request.args.get("open_set", type=int)
+
+    error_message = None
+
+    # --------------------------------------------------------
+    # GENERATE A NEW QUESTION SET
+    # --------------------------------------------------------
+
+    if request.method == "POST":
+
+        try:
+            very_short_count = int(
+                request.form.get("very_short_count", 0)
+            )
+            short_count = int(
+                request.form.get("short_count", 0)
+            )
+            long_count = int(
+                request.form.get("long_count", 0)
+            )
+
+        except (ValueError, TypeError):
+            very_short_count = -1
+            short_count = -1
+            long_count = -1
+
+        total_questions = (
+            very_short_count
+            + short_count
+            + long_count
+        )
+
+        if (
+            min(
+                very_short_count,
+                short_count,
+                long_count
+            ) < 0
+            or max(
+                very_short_count,
+                short_count,
+                long_count
+            ) > 50
+            or total_questions < 1
+            or total_questions > 50
+        ):
+
+            error_message = (
+                "Please select valid question counts. "
+                "The total must be between 1 and 50."
+            )
+
+        else:
+
+            generate_answers = (
+                request.form.get("generate_answers") == "yes"
+            )
+
+            # Match answer length automatically to the selected
+            # question category. No separate answer-length choice
+            # is needed when generating a complete question set.
+            question_types = [
+                {
+                    "key": "very_short_questions",
+                    "name": "Very Short Answer",
+                    "count": very_short_count,
+                    "answer_length": "very_short",
+                    "answer_instruction": "Answer in 1-2 clear sentences."
+                },
+                {
+                    "key": "short_questions",
+                    "name": "Short Answer",
+                    "count": short_count,
+                    "answer_length": "short",
+                    "answer_instruction": "Answer in approximately 3-5 clear sentences."
+                },
+                {
+                    "key": "long_questions",
+                    "name": "Long Answer",
+                    "count": long_count,
+                    "answer_length": "detailed",
+                    "answer_instruction": (
+                        "Give a detailed, well-organized exam answer "
+                        "with relevant points and explanations."
+                    )
+                }
+            ]
+
+            text = get_current_pdf_text()
+
+            if not text:
+
+                error_message = (
+                    "The PDF could not be read. "
+                    "Please upload a readable PDF."
+                )
+
+            else:
+
+                requested_sections = []
+
+                for question_type in question_types:
+
+                    if question_type["count"] > 0:
+
+                        if generate_answers:
+                            answer_details = f"""
+For every question in this category, also generate its answer.
+Answer length: {question_type["answer_length"].replace("_", " ").title()}.
+Answer style: {question_type["answer_instruction"]}
+Do not leave any answer empty.
+"""
+                        else:
+                            answer_details = """
+Do not generate answers for this category.
+Use an empty string as the answer for every question.
+"""
+
+                        requested_sections.append(
+                            f"""
+{question_type["key"]}:
+Generate exactly {question_type["count"]} questions.
+Every question must have the type:
+"{question_type["name"]}".
+{answer_details}
+"""
+                        )
+
+                prompt = f"""
+You are StudyMate AI, an exam preparation assistant.
+
+Read the supplied study material and generate exam questions.
+
+QUESTION REQUIREMENTS:
+
+{''.join(requested_sections)}
+
+GENERAL REQUIREMENTS:
+
+1. Generate exactly the requested number of questions
+   for each question type.
+2. Questions must be based strictly on the supplied material.
+3. Cover important definitions, concepts, differences,
+   characteristics, applications, algorithms and topics.
+4. Use simple, student-friendly wording.
+5. Avoid duplicate or nearly identical questions.
+6. Do not generate questions outside the requested types.
+7. Follow the answer instructions included under each question category.
+8. Return valid JSON only.
+9. Do not include Markdown fences or extra text.
+
+Use exactly this JSON structure:
+
+{{
+    "very_short_questions": [
+        {{
+            "question": "Question text",
+            "answer": "Answer text or empty string"
+        }}
+    ],
+    "short_questions": [
+        {{
+            "question": "Question text",
+            "answer": "Answer text or empty string"
+        }}
+    ],
+    "long_questions": [
+        {{
+            "question": "Question text",
+            "answer": "Answer text or empty string"
+        }}
+    ]
+}}
+
+Include only the requested number of questions in each array.
+Use an empty array for question types with a requested count of zero.
+
+STUDY MATERIAL:
+
+{text}
+"""
+
+                questions_response, gemini_error = ask_gemini(
+                    prompt
+                )
+
+                if gemini_error:
+
+                    error_message = gemini_error
+
+                else:
+
+                    connection = None
+                    cursor = None
+
+                    try:
+
+                        cleaned_response = questions_response.strip()
+
+                        cleaned_response = re.sub(
+                            r"^```(?:json)?\s*",
+                            "",
+                            cleaned_response,
+                            flags=re.IGNORECASE
+                        )
+
+                        cleaned_response = re.sub(
+                            r"\s*```$",
+                            "",
+                            cleaned_response
+                        )
+
+                        question_data = json.loads(cleaned_response)
+
+                        if not isinstance(question_data, dict):
+                            raise ValueError(
+                                "Invalid question response format."
+                            )
+
+                        generated_questions = []
+
+                        for question_type in question_types:
+
+                            key = question_type["key"]
+                            expected_count = question_type["count"]
+                            items = question_data.get(key, [])
+
+                            if (
+                                not isinstance(items, list)
+                                or len(items) != expected_count
+                            ):
+                                raise ValueError(
+                                    f"Invalid number of "
+                                    f"{question_type['name']} questions."
+                                )
+
+                            for number, item in enumerate(items, 1):
+
+                                if (
+                                    not isinstance(item, dict)
+                                    or not isinstance(item.get("question"), str)
+                                    or not item["question"].strip()
+                                ):
+                                    raise ValueError(
+                                        "The AI generated an invalid question."
+                                    )
+
+                                question_text = item["question"].strip()
+                                answer_text = item.get("answer", "")
+
+                                if not isinstance(answer_text, str):
+                                    raise ValueError(
+                                        "The AI generated an invalid answer."
+                                    )
+
+                                answer_text = answer_text.strip()
+
+                                if generate_answers and not answer_text:
+                                    raise ValueError(
+                                        "The AI did not generate all answers."
+                                    )
+
+                                generated_questions.append({
+                                    "question": question_text,
+                                    "answer": answer_text,
+                                    "type": question_type["name"],
+                                    "answer_length": question_type["answer_length"],
+                                    "order": number
+                                })
+
+                        if len(generated_questions) != total_questions:
+                            raise ValueError(
+                                "The generated question count is incorrect."
+                            )
+
+                        connection = get_db_connection()
+
+                        if connection is None:
+                            raise Exception(
+                                "Could not connect to the database."
+                            )
+
+                        cursor = connection.cursor()
+
+                        cursor.execute(
+                            """
+                            SELECT COUNT(*)
+                            FROM important_question_sets
+                            WHERE material_id = %s
+                            """,
+                            (material_id,)
+                        )
+
+                        set_number = cursor.fetchone()[0] + 1
+
+                        cursor.execute(
+                            """
+                            INSERT INTO important_question_sets
+                                (
+                                    material_id,
+                                    set_title,
+                                    questions_text
+                                )
+                            VALUES (%s, %s, %s)
+                            """,
+                            (
+                                material_id,
+                                f"Question Set {set_number}",
+                                questions_response
+                            )
+                        )
+
+                        set_id = cursor.lastrowid
+
+                        for item in generated_questions:
+
+                            cursor.execute(
+                                """
+                                INSERT INTO important_question_items
+                                    (
+                                        set_id,
+                                        question_text,
+                                        question_type,
+                                        question_order
+                                    )
+                                VALUES (%s, %s, %s, %s)
+                                """,
+                                (
+                                    set_id,
+                                    item["question"],
+                                    item["type"],
+                                    item["order"]
+                                )
+                            )
+
+                            item_id = cursor.lastrowid
+
+                            if generate_answers:
+
+                                cursor.execute(
+                                    """
+                                    INSERT INTO important_question_answers
+                                        (
+                                            item_id,
+                                            answer_length,
+                                            answer_text
+                                        )
+                                    VALUES (%s, %s, %s)
+                                    ON DUPLICATE KEY UPDATE
+                                        answer_text = VALUES(answer_text),
+                                        updated_at = CURRENT_TIMESTAMP
+                                    """,
+                                    (
+                                        item_id,
+                                        item["answer_length"],
+                                        item["answer"]
+                                    )
+                                )
+
+                        cursor.execute(
+                            """
+                            INSERT INTO material_progress
+                                (
+                                    material_id,
+                                    questions_completed
+                                )
+                            VALUES (%s, 1)
+                            ON DUPLICATE KEY UPDATE
+                                questions_completed = 1
+                            """,
+                            (material_id,)
+                        )
+
+                        connection.commit()
+
+                        print(
+                            "New Important Questions set saved:",
+                            set_id
+                        )
+
+                    except Exception as e:
+
+                        if connection:
+                            connection.rollback()
+
+                        print("Question generation error:", e)
+
+                        error_message = (
+                            "Questions could not be generated or saved. "
+                            "Please try again."
+                        )
+
+                    finally:
+
+                        if cursor:
+                            cursor.close()
+
+                        if connection:
+                            connection.close()
+
+                    if error_message is None:
+                        return redirect(
+                            url_for("question_set_detail", set_id=set_id)
+                        )
+
+    # --------------------------------------------------------
+    # LOAD ALL SAVED QUESTION SETS AND THEIR ANSWERS
+    # --------------------------------------------------------
+
+    question_sets = []
+    question_items_by_set = {}
+    saved_bookmarks = []
+    active_set_id = (
+        request.view_args.get("set_id")
+        if request.view_args and "set_id" in request.view_args
+        else request.args.get("open_set", type=int)
+    )
+
+    connection = get_db_connection()
+
+    if connection is None:
+
+        error_message = (
+            error_message
+            or "Could not connect to the database."
+        )
+
+    else:
+
+        cursor = connection.cursor(dictionary=True)
+
+        try:
+
+            cursor.execute(
+                """
+                SELECT
+                    set_id,
+                    set_title,
+                    generated_at
+                FROM important_question_sets
+                WHERE material_id = %s
+                ORDER BY generated_at DESC, set_id DESC
+                """,
+                (material_id,)
+            )
+
+            question_sets = cursor.fetchall()
+
+            active_set_id = (
+                request.view_args.get("set_id")
+                if request.view_args and "set_id" in request.view_args
+                else request.args.get("open_set", type=int)
+            )
+
+            if active_set_id and not any(
+                item["set_id"] == active_set_id
+                for item in question_sets
+            ):
+                active_set_id = None
+
+            cursor.execute(
+                """
+                SELECT
+                    qi.item_id,
+                    qi.set_id,
+                    qi.question_text,
+                    qi.question_type,
+                    qi.question_order,
+                    qi.generated_at,
+                    qa.answer_id,
+                    qa.answer_length,
+                    qa.answer_text,
+                    qb.bookmark_id
+                FROM important_question_items qi
+                INNER JOIN important_question_sets qs
+                    ON qs.set_id = qi.set_id
+                LEFT JOIN important_question_answers qa
+                    ON qa.item_id = qi.item_id
+                LEFT JOIN important_question_bookmarks qb
+                    ON qb.item_id = qi.item_id
+                   AND qb.user_id = %s
+                WHERE qs.material_id = %s
+                ORDER BY
+                    qi.set_id DESC,
+                    CASE
+                        WHEN qi.question_type = 'Very Short Answer'
+                            THEN 1
+                        WHEN qi.question_type = 'Short Answer'
+                            THEN 2
+                        WHEN qi.question_type = 'Long Answer'
+                            THEN 3
+                        ELSE 4
+                    END,
+                    qi.question_order,
+                    qa.answer_length
+                """,
+                (user_id, material_id)
+            )
+
+            all_question_items = cursor.fetchall()
+            question_lookup = {}
+
+            for row in all_question_items:
+
+                item_id = row["item_id"]
+
+                if item_id not in question_lookup:
+
+                    question = {
+                        "item_id": item_id,
+                        "set_id": row["set_id"],
+                        "question_text": row["question_text"],
+                        "question_type": row["question_type"],
+                        "question_order": row["question_order"],
+                        "generated_at": row["generated_at"],
+                        "answers": [],
+                        "answer_count": 0,
+                        "is_bookmarked": row["bookmark_id"] is not None
+                    }
+
+                    question_lookup[item_id] = question
+
+                    question_items_by_set.setdefault(
+                        row["set_id"], []
+                    ).append(question)
+
+                if row["answer_id"] is not None:
+
+                    question_lookup[item_id]["answers"].append({
+                        "answer_id": row["answer_id"],
+                        "answer_length": row["answer_length"],
+                        "answer_text": row["answer_text"]
+                    })
+
+                    question_lookup[item_id]["answer_count"] += 1
+
+            saved_bookmarks = [
+                question
+                for question in question_lookup.values()
+                if question["is_bookmarked"]
+            ]
+
+        except Exception as e:
+
+            print("Loading question sets error:", e)
+
+            error_message = (
+                error_message
+                or "Could not load your saved questions."
+            )
+
+        finally:
+
+            cursor.close()
+            connection.close()
+
+    return render_template(
+        "important_questions.html",
+        pdf_name=pdf_name,
+        question_sets=question_sets,
+        question_items_by_set=question_items_by_set,
+        saved_bookmarks=saved_bookmarks,
+        error_message=error_message,
+        active_set_id=active_set_id
+    )
+
+# ============================================================
+# RENAME ONE IMPORTANT QUESTION SET
+# ============================================================
+
+@app.route("/rename-question-set/<int:set_id>", methods=["POST"])
+def rename_question_set(set_id):
 
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -2845,218 +3885,435 @@ def questions():
     material = get_active_material()
 
     if not material:
-        flash("Please select a PDF first.")
+        flash("Please select a PDF first.", "error")
         return redirect(url_for("dashboard"))
 
-    cache_key = (
-        session["user_id"],
-        material["material_id"]
-    )
+    new_title = request.form.get("title", "").strip()
+
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+    if not new_title:
+        message = "Question set name cannot be empty."
+        if is_ajax:
+            return jsonify(success=False, message=message), 400
+        flash(message, "error")
+        return redirect(url_for("questions"))
+
+    if len(new_title) > 255:
+        message = "Question set name must be 255 characters or fewer."
+        if is_ajax:
+            return jsonify(success=False, message=message), 400
+        flash(message, "error")
+        return redirect(url_for("questions"))
 
     connection = get_db_connection()
 
-    if connection:
+    if connection is None:
+        message = "Could not connect to the database."
+        if is_ajax:
+            return jsonify(success=False, message=message), 500
+        flash(message, "error")
+        return redirect(url_for("questions"))
+
+    cursor = None
+    response_message = ""
+    response_success = False
+
+    try:
         cursor = connection.cursor()
 
-        try:
-            cursor.execute(
-                """
-                INSERT INTO material_progress
-                    (material_id, questions_completed)
-                VALUES (%s, 1)
-                ON DUPLICATE KEY UPDATE
-                    questions_completed = 1
-                """,
-                (material["material_id"],)
+        cursor.execute(
+            """
+            UPDATE important_question_sets qs
+            INNER JOIN study_materials sm
+                ON sm.material_id = qs.material_id
+            SET qs.set_title = %s
+            WHERE qs.set_id = %s
+              AND qs.material_id = %s
+              AND sm.user_id = %s
+            """,
+            (
+                new_title,
+                set_id,
+                material["material_id"],
+                session["user_id"]
             )
-
-            connection.commit()
-
-        except Exception as e:
-            print("Questions progress error:", e)
-            connection.rollback()
-
-        finally:
-            cursor.close()
-            connection.close()
-
-    pdf_name = (
-        material.get("original_filename")
-        or material["filename"]
-    )
-
-    # --------------------------------------------------------
-    # CHECK TEMPORARY CACHE
-    # --------------------------------------------------------
-
-    if cache_key in questions_cache:
-
-        return render_template(
-            "study_summary.html",
-            summary=None,
-            questions=questions_cache[cache_key],
-            pdf_name=pdf_name,
-            page_type="questions",
-            error_message=None
         )
 
-    # --------------------------------------------------------
-    # CHECK DATABASE FOR SAVED QUESTIONS
-    # --------------------------------------------------------
+        if cursor.rowcount == 0:
+            cursor.execute(
+                """
+                SELECT qs.set_id
+                FROM important_question_sets qs
+                INNER JOIN study_materials sm
+                    ON sm.material_id = qs.material_id
+                WHERE qs.set_id = %s
+                  AND qs.material_id = %s
+                  AND sm.user_id = %s
+                """,
+                (set_id, material["material_id"], session["user_id"])
+            )
+            existing_set = cursor.fetchone()
+            if existing_set:
+                connection.commit()
+                response_success = True
+                response_message = "Question set name is unchanged."
+            else:
+                connection.rollback()
+                response_message = "Question set not found."
+        else:
+            connection.commit()
+            response_success = True
+            response_message = "Question set renamed successfully."
+
+    except Exception as e:
+        connection.rollback()
+        print("Question set rename error:", e)
+        response_message = "Unable to rename the question set."
+
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+    if is_ajax:
+        return jsonify(success=response_success, message=response_message), (200 if response_success else 404)
+    flash(response_message, "success" if response_success else "error")
+    return redirect(url_for("questions"))
+
+
+# ============================================================
+# DELETE ONE IMPORTANT QUESTION SET
+# ============================================================
+
+@app.route("/delete-question-set/<int:set_id>", methods=["POST"])
+def delete_question_set(set_id):
+
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    material = get_active_material()
+
+    if not material:
+        flash("Please select a PDF first.", "error")
+        return redirect(url_for("dashboard"))
+
+    material_id = material["material_id"]
+    user_id = session["user_id"]
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
     connection = get_db_connection()
 
-    if connection:
+    if connection is None:
+        message = "Could not connect to the database."
+        if is_ajax:
+            return jsonify(success=False, message=message), 500
+        flash(message, "error")
+        return redirect(url_for("questions"))
 
+    cursor = None
+
+    try:
         cursor = connection.cursor(dictionary=True)
 
         cursor.execute(
             """
-            SELECT questions_text
-            FROM important_questions
-            WHERE material_id = %s
+            SELECT qs.set_id
+            FROM important_question_sets qs
+            INNER JOIN study_materials sm
+                ON sm.material_id = qs.material_id
+            WHERE qs.set_id = %s
+              AND qs.material_id = %s
+              AND sm.user_id = %s
             """,
-            (material["material_id"],)
+            (set_id, material_id, user_id)
         )
 
-        saved_questions = cursor.fetchone()
+        question_set = cursor.fetchone()
 
-        cursor.close()
-        connection.close()
-
-        if saved_questions:
-
-            questions_text = saved_questions["questions_text"]
-
-            questions_cache[cache_key] = questions_text
-
-            return render_template(
-                "study_summary.html",
-                summary=None,
-                questions=questions_text,
-                pdf_name=pdf_name,
-                page_type="questions",
-                error_message=None
-            )
-
-    # --------------------------------------------------------
-    # EXTRACT PDF TEXT
-    # --------------------------------------------------------
-
-    text = get_current_pdf_text()
-
-    if not text:
-
-        return render_template(
-            "study_summary.html",
-            summary=None,
-            questions=None,
-            pdf_name=pdf_name,
-            page_type="questions",
-            error_message=(
-                "The PDF could not be read. "
-                "Please upload a readable PDF."
-            )
-        )
-
-    # --------------------------------------------------------
-    # GENERATE IMPORTANT QUESTIONS
-    # --------------------------------------------------------
-
-    prompt = f"""
-You are StudyMate AI, an exam preparation assistant
-for college students.
-
-Read the study material below and generate important
-exam questions strictly from the provided material.
-
-Rules:
-
-1. Create 10 important questions.
-2. Include short-answer and long-answer questions.
-3. Focus on definitions, concepts, differences,
-   characteristics, applications, algorithms,
-   and important technical topics.
-4. Do not create questions about information that
-   is not present in the study material.
-5. Keep the wording simple and student-friendly.
-6. Number every question clearly.
-7. Do not provide answers.
-8. Organize the output under:
-
-Short Answer Questions
-
-Long Answer Questions
-
-Study Material:
-
-{text}
-"""
-
-    questions_text, error_message = ask_gemini(prompt)
-
-    if error_message:
-
-        return render_template(
-            "study_summary.html",
-            summary=None,
-            questions=None,
-            pdf_name=pdf_name,
-            page_type="questions",
-            error_message=error_message
-        )
-
-    # --------------------------------------------------------
-    # SAVE IN TEMPORARY CACHE
-    # --------------------------------------------------------
-
-    questions_cache[cache_key] = questions_text
-
-    # --------------------------------------------------------
-    # SAVE PERMANENTLY IN DATABASE
-    # --------------------------------------------------------
-
-    connection = get_db_connection()
-
-    if connection:
-
-        cursor = connection.cursor()
+        if not question_set:
+            if is_ajax:
+                return jsonify(success=False, message="Question set not found."), 404
+            flash("Question set not found.", "error")
+            return redirect(url_for("questions"))
 
         cursor.execute(
             """
-            INSERT INTO important_questions
-                (material_id, questions_text)
+            DELETE FROM important_question_sets
+            WHERE set_id = %s
+            """,
+            (set_id,)
+        )
+
+        cursor.execute(
+            """
+            SELECT COUNT(*) AS remaining_count
+            FROM important_question_sets
+            WHERE material_id = %s
+            """,
+            (material_id,)
+        )
+
+        remaining_count = cursor.fetchone()["remaining_count"]
+
+        cursor.execute(
+            """
+            INSERT INTO material_progress
+                (material_id, questions_completed)
             VALUES (%s, %s)
             ON DUPLICATE KEY UPDATE
-                questions_text = VALUES(questions_text),
-                generated_at = CURRENT_TIMESTAMP
+                questions_completed = %s
             """,
             (
-                material["material_id"],
-                questions_text
+                material_id,
+                1 if remaining_count > 0 else 0,
+                1 if remaining_count > 0 else 0
             )
         )
 
         connection.commit()
 
-        cursor.close()
+        if not is_ajax:
+            flash("Question set deleted successfully.", "success")
+
+    except Exception as e:
+        connection.rollback()
+        print("Question set deletion error:", e)
+        if is_ajax:
+            return jsonify(success=False, message="Unable to delete the question set."), 500
+        flash("Unable to delete the question set.", "error")
+
+    finally:
+        if cursor:
+            cursor.close()
         connection.close()
 
-        print("Important Questions saved successfully in database.")
+    if is_ajax:
+        return jsonify(success=True, message="Question set deleted successfully.")
+    return redirect(url_for("questions"))
 
-    # --------------------------------------------------------
-    # DISPLAY QUESTIONS
-    # --------------------------------------------------------
 
-    return render_template(
-        "study_summary.html",
-        summary=None,
-        questions=questions_text,
-        pdf_name=pdf_name,
-        page_type="questions",
-        error_message=None
-    )
 
+# ============================================================
+# GENERATE ANSWER FOR AN INDIVIDUAL QUESTION
+# ============================================================
+
+@app.route(
+    "/generate-question-answer/<int:item_id>",
+    methods=["POST"]
+)
+def generate_question_answer(item_id):
+
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+    def respond_error(message, status=400, set_id=None):
+        if is_ajax:
+            return jsonify(success=False, message=message), status
+        flash(message, "error")
+        if set_id:
+            return redirect(url_for("questions", open_set=set_id))
+        return redirect(url_for("questions"))
+
+    if "user_id" not in session:
+        if is_ajax:
+            return jsonify(success=False, message="Your session has expired. Please log in again."), 401
+        return redirect(url_for("login"))
+
+    material = get_active_material()
+
+    if not material:
+        return respond_error("Please select a PDF first.", 400)
+
+    material_id = material["material_id"]
+    user_id = session["user_id"]
+
+    answer_length = request.form.get("answer_length", "short")
+    allowed_lengths = {
+        "very_short": "Very Short",
+        "short": "Short",
+        "detailed": "Detailed"
+    }
+
+    if answer_length not in allowed_lengths:
+        answer_length = "short"
+
+    connection = get_db_connection()
+
+    if connection is None:
+        return respond_error("Could not connect to the database.", 500)
+
+    cursor = None
+    question = None
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT
+                qi.item_id,
+                qi.question_text,
+                qi.set_id,
+                qs.set_title
+            FROM important_question_items qi
+            INNER JOIN important_question_sets qs
+                ON qs.set_id = qi.set_id
+            INNER JOIN study_materials sm
+                ON sm.material_id = qs.material_id
+            WHERE qi.item_id = %s
+              AND qs.material_id = %s
+              AND sm.user_id = %s
+            """,
+            (item_id, material_id, user_id)
+        )
+
+        question = cursor.fetchone()
+
+        if not question:
+            return respond_error("Question not found for the selected PDF.", 404)
+
+        cursor.execute(
+            """
+            SELECT answer_id
+            FROM important_question_answers
+            WHERE item_id = %s
+              AND answer_length = %s
+            """,
+            (item_id, answer_length)
+        )
+        existing_answer = cursor.fetchone()
+
+        if existing_answer:
+            return respond_error(
+                f"A {allowed_lengths[answer_length].lower()} answer is already saved for this question.",
+                409,
+                question["set_id"]
+            )
+
+    except Exception as e:
+        print("Individual question answer lookup error:", e)
+        return respond_error("Unable to check the saved answers. Please try again.", 500)
+
+    finally:
+        if cursor:
+            cursor.close()
+        connection.close()
+
+    try:
+        study_text = get_current_pdf_text()
+
+        if not study_text:
+            return respond_error("The PDF could not be read. Please try again.", 400, question["set_id"])
+
+        cache_key = (user_id, material_id)
+        pages = pdf_pages_cache.get(cache_key, [])
+        relevant_pages = find_relevant_pages(
+            question["question_text"],
+            pages,
+            max_pages=6
+        ) if pages else []
+
+        if relevant_pages:
+            source_text = "\n\n".join(
+                f"PDF PAGE {page['page_number']}:\n{page['text']}"
+                for page in relevant_pages
+            )
+        else:
+            source_text = study_text
+
+        length_instructions = {
+            "very_short": "Answer in 1-2 clear sentences.",
+            "short": "Answer in approximately 3-5 clear sentences.",
+            "detailed": (
+                "Give a detailed, well-organized exam answer with "
+                "relevant points and explanations."
+            )
+        }
+
+        prompt = f"""
+You are StudyMate AI, an exam preparation assistant.
+
+Answer the question using ONLY the supplied study material.
+
+SOURCE ACCURACY RULES:
+1. Do not use outside knowledge to fill missing information.
+2. Do not invent definitions, examples, properties or facts.
+3. Preserve the meaning and terminology of the study material.
+4. If the material does not contain enough information, clearly say so.
+5. Do not silently correct or replace information from the material.
+
+ANSWER STYLE:
+- Use simple, student-friendly language.
+- Keep the answer focused on the exact question.
+- Use bullets or headings only when useful.
+- {length_instructions[answer_length]}
+- Return the answer only, without repeating the question.
+
+STUDY MATERIAL:
+{source_text}
+
+QUESTION:
+{question['question_text']}
+"""
+
+        answer_text, gemini_error = ask_gemini(prompt)
+
+        if gemini_error:
+            return respond_error(gemini_error, 502, question["set_id"])
+
+        if not answer_text or not answer_text.strip():
+            return respond_error("The AI returned an empty answer. Please try again.", 502, question["set_id"])
+
+        save_connection = get_db_connection()
+
+        if save_connection is None:
+            return respond_error("The answer was generated but could not be saved.", 500, question["set_id"])
+
+        save_cursor = None
+        try:
+            save_cursor = save_connection.cursor()
+            save_cursor.execute(
+                """
+                INSERT IGNORE INTO important_question_answers
+                    (item_id, answer_length, answer_text)
+                VALUES (%s, %s, %s)
+                """,
+                (item_id, answer_length, answer_text.strip())
+            )
+            save_connection.commit()
+
+            if save_cursor.rowcount == 1:
+                message = "Answer generated and saved successfully."
+            else:
+                message = "An answer at this length is already saved."
+                if is_ajax:
+                    return jsonify(success=False, message=message), 409
+                flash(message, "info")
+                return redirect(url_for("questions", open_set=question["set_id"]))
+
+        except Exception as e:
+            save_connection.rollback()
+            print("Individual question answer save error:", e)
+            return respond_error("The answer was generated but could not be saved.", 500, question["set_id"])
+        finally:
+            if save_cursor:
+                save_cursor.close()
+            save_connection.close()
+
+        if is_ajax:
+            return jsonify(
+                success=True,
+                message=message,
+                answer_text=answer_text.strip(),
+                answer_length=answer_length
+            )
+
+        flash(message, "success")
+        return redirect(url_for("questions", open_set=question["set_id"]))
+
+    except Exception as e:
+        print("Individual question answer error:", e)
+        return respond_error("Unable to generate an answer right now. Please try again.", 500, question["set_id"])
 
 
 # ============================================================
@@ -3882,27 +5139,132 @@ def quiz():
         flash("Please select a PDF first.")
         return redirect(url_for("dashboard"))
 
+    user_id = session["user_id"]
+    material_id = material["material_id"]
+
     pdf_name = (
         material.get("original_filename")
         or material["filename"]
     )
 
+    # --------------------------------------------------------
+    # GET QUIZ SETTINGS + QUIZ HISTORY
+    # --------------------------------------------------------
+
     if request.method == "GET":
+
+        source = request.args.get("source")
+
+        if source == "dashboard":
+            session["feature_return_url"] = url_for("dashboard")
+
+        elif not session.get("feature_return_url"):
+            session["feature_return_url"] = url_for("dashboard")
+
+        return_url = session.get(
+            "feature_return_url",
+            url_for("dashboard")
+        )
+
+        quiz_history = []
+
+        connection = get_db_connection()
+
+        if connection:
+
+            cursor = None
+
+            try:
+                cursor = connection.cursor()
+
+                cursor.execute(
+                    """
+                    SELECT
+                        qa.attempt_id,
+                        qa.score,
+                        qa.total_questions,
+                        qa.attempted_at,
+                        qa.difficulty
+                    FROM quiz_attempts qa
+                    INNER JOIN study_materials sm
+                        ON qa.material_id = sm.material_id
+                    WHERE qa.material_id = %s
+                      AND sm.user_id = %s
+                    ORDER BY qa.attempted_at DESC,
+                             qa.attempt_id DESC
+                    LIMIT 10
+                    """,
+                    (material_id, user_id)
+                )
+
+                quiz_history = cursor.fetchall()
+
+            except Exception as e:
+                print("Quiz history error:", e)
+
+            finally:
+                if cursor:
+                    cursor.close()
+
+                connection.close()
 
         return render_template(
             "quiz.html",
-            current_pdf=pdf_name
+            current_pdf=pdf_name,
+            return_url=return_url,
+            quiz_history=quiz_history
         )
 
-    # CHECK QUIZ ANSWERS
+    # --------------------------------------------------------
+    # RETAKE THE SAME QUIZ
+    # --------------------------------------------------------
 
-    if request.form.get("action") == "submit":
+    if request.form.get("action") == "retake":
 
-        cache_key = (session["user_id"], material["material_id"])
+        cache_key = (user_id, material_id)
+
         questions = quiz_cache.get(cache_key)
 
         if not questions:
-            flash("Quiz session expired. Please generate a new quiz.")
+            flash(
+                "Quiz session expired. Please generate a new quiz."
+            )
+            return redirect(url_for("quiz"))
+
+        difficulty = request.form.get(
+            "difficulty",
+            "medium"
+        )
+
+        if difficulty not in ["easy", "medium", "hard"]:
+            difficulty = "medium"
+
+        return render_template(
+            "quiz.html",
+            current_pdf=pdf_name,
+            questions=questions,
+            difficulty=difficulty,
+            num_questions=len(questions),
+            return_url=session.get(
+                "feature_return_url",
+                url_for("dashboard")
+            )
+        )
+
+    # --------------------------------------------------------
+    # CHECK QUIZ ANSWERS
+    # --------------------------------------------------------
+
+    if request.form.get("action") == "submit":
+
+        cache_key = (user_id, material_id)
+
+        questions = quiz_cache.get(cache_key)
+
+        if not questions:
+            flash(
+                "Quiz session expired. Please generate a new quiz."
+            )
             return redirect(url_for("quiz"))
 
         score = 0
@@ -3910,10 +5272,21 @@ def quiz():
 
         for index, question in enumerate(questions):
 
-            selected_answer = request.form.get(f"answer_{index}")
+            selected_answer = request.form.get(
+                f"answer_{index}"
+            )
 
-            if selected_answer is not None and selected_answer.isdigit():
+            if (
+                selected_answer is not None
+                and selected_answer.isdigit()
+            ):
                 selected_answer = int(selected_answer)
+
+                if selected_answer not in range(
+                    len(question["options"])
+                ):
+                    selected_answer = None
+
             else:
                 selected_answer = None
 
@@ -3922,23 +5295,72 @@ def quiz():
             if selected_answer == question["answer"]:
                 score += 1
 
-        connection = get_db_connection()
-        cursor = connection.cursor()
+        # ----------------------------------------------------
+        # VALIDATE DIFFICULTY
+        # ----------------------------------------------------
 
-        cursor.execute(
-            """
-            INSERT INTO quiz_attempts
-            (material_id, score, total_questions)
-            VALUES (%s, %s, %s)
-            """,
-            (material["material_id"], score, len(questions))
+        difficulty = request.form.get(
+            "difficulty",
+            "medium"
         )
 
-        connection.commit()
-        cursor.close()
-        connection.close()
+        if difficulty not in ["easy", "medium", "hard"]:
+            difficulty = "medium"
 
-        quiz_cache.pop(cache_key, None)
+        # ----------------------------------------------------
+        # SAVE QUIZ ATTEMPT
+        # ----------------------------------------------------
+
+        connection = get_db_connection()
+
+        if connection is None:
+            flash("Unable to save your quiz result.")
+            return redirect(url_for("quiz"))
+
+        cursor = None
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute(
+                """
+                INSERT INTO quiz_attempts
+                (
+                    material_id,
+                    score,
+                    total_questions,
+                    difficulty
+                )
+                VALUES (%s, %s, %s, %s)
+                """,
+                (
+                    material_id,
+                    score,
+                    len(questions),
+                    difficulty
+                )
+            )
+
+            connection.commit()
+
+        except Exception as e:
+
+            print("Quiz result save error:", e)
+
+            connection.rollback()
+
+            flash("Unable to save your quiz result.")
+            return redirect(url_for("quiz"))
+
+        finally:
+
+            if cursor:
+                cursor.close()
+
+            connection.close()
+
+        # IMPORTANT:
+        # Keep quiz_cache so the user can retake the same quiz.
 
         return render_template(
             "quiz.html",
@@ -3946,13 +5368,27 @@ def quiz():
             questions=questions,
             score=score,
             selected_answers=selected_answers,
-            result=True
+            result=True,
+            difficulty=difficulty,
+            return_url=session.get(
+                "feature_return_url",
+                url_for("dashboard")
+            )
         )
 
-    # GET QUIZ SETTINGS
+    # --------------------------------------------------------
+    # GET QUIZ SETTINGS VALUES
+    # --------------------------------------------------------
 
-    num_questions = request.form.get("num_questions", "10")
-    difficulty = request.form.get("difficulty", "medium")
+    num_questions = request.form.get(
+        "num_questions",
+        "10"
+    )
+
+    difficulty = request.form.get(
+        "difficulty",
+        "medium"
+    )
 
     if num_questions not in ["5", "10", "15", "20"]:
         num_questions = "10"
@@ -3960,15 +5396,21 @@ def quiz():
     if difficulty not in ["easy", "medium", "hard"]:
         difficulty = "medium"
 
+    # --------------------------------------------------------
     # READ PDF TEXT
+    # --------------------------------------------------------
 
     text = get_current_pdf_text()
 
     if not text:
-        flash("The PDF could not be read. Please upload a readable PDF.")
+        flash(
+            "The PDF could not be read. Please upload a readable PDF."
+        )
         return redirect(url_for("quiz"))
 
+    # --------------------------------------------------------
     # GENERATE MCQ QUESTIONS
+    # --------------------------------------------------------
 
     prompt = f"""
 You are StudyMate AI, an exam quiz generator.
@@ -4014,15 +5456,20 @@ Study Material:
         flash(error_message)
         return redirect(url_for("quiz"))
 
+    # --------------------------------------------------------
     # CONVERT GEMINI RESPONSE TO JSON
+    # --------------------------------------------------------
 
     try:
+
         quiz_data = json.loads(quiz_text)
 
         questions = quiz_data["questions"]
 
         if len(questions) != int(num_questions):
-            raise ValueError("Incorrect number of questions.")
+            raise ValueError(
+                "Incorrect number of questions."
+            )
 
         for question in questions:
 
@@ -4030,27 +5477,44 @@ Study Material:
                 not isinstance(question.get("question"), str)
                 or not isinstance(question.get("options"), list)
                 or len(question["options"]) != 4
+                or not isinstance(question.get("answer"), int)
+                or isinstance(question.get("answer"), bool)
                 or question.get("answer") not in [0, 1, 2, 3]
                 or not isinstance(question.get("explanation"), str)
             ):
                 raise ValueError("Invalid quiz format.")
 
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+    except (
+        json.JSONDecodeError,
+        KeyError,
+        TypeError,
+        ValueError
+    ):
+
         flash("Quiz generation failed. Please try again.")
         return redirect(url_for("quiz"))
 
-    quiz_cache[(session["user_id"], material["material_id"])] = questions
+    # --------------------------------------------------------
+    # STORE QUESTIONS IN CACHE
+    # --------------------------------------------------------
 
-    # DISPLAY QUIZ
+    quiz_cache[(user_id, material_id)] = questions
+
+    # --------------------------------------------------------
+    # DISPLAY QUIZ QUESTIONS
+    # --------------------------------------------------------
 
     return render_template(
         "quiz.html",
         current_pdf=pdf_name,
         questions=questions,
         difficulty=difficulty,
-        num_questions=num_questions
+        num_questions=num_questions,
+        return_url=session.get(
+            "feature_return_url",
+            url_for("dashboard")
+        )
     )
-
 
 
 # ============================================================
@@ -4066,7 +5530,6 @@ def my_progress():
     user_id = session["user_id"]
 
     # Preserve the original dashboard PDF selection.
-    # Save it only when first entering My Progress.
     if "progress_original_material_id" not in session:
         session["progress_original_material_id"] = (
             session.get("active_material_id")
@@ -4086,15 +5549,24 @@ def my_progress():
             """
             SELECT
                 sm.material_id,
+
                 COALESCE(sm.original_filename, sm.filename)
                     AS material_name,
+
                 sm.uploaded_at,
 
-                COALESCE(mp.summary_completed, 0)
-                    AS summary_completed,
+                (
+                    SELECT COUNT(DISTINCT ss.summary_mode)
+                    FROM study_summaries ss
+                    WHERE ss.material_id = sm.material_id
+                      AND ss.summary_mode IN ('short', 'medium', 'long')
+                ) AS summary_count,
 
-                COALESCE(mp.questions_completed, 0)
-                    AS questions_completed,
+                (
+                    SELECT COUNT(*)
+                    FROM important_question_sets iqs
+                    WHERE iqs.material_id = sm.material_id
+                ) AS questions_count,
 
                 (
                     SELECT COUNT(*)
@@ -4124,9 +5596,6 @@ def my_progress():
 
             FROM study_materials sm
 
-            LEFT JOIN material_progress mp
-                ON sm.material_id = mp.material_id
-
             WHERE sm.user_id = %s
 
             ORDER BY sm.uploaded_at DESC
@@ -4152,8 +5621,6 @@ def my_progress():
 
         flash("Unable to load your progress.")
         return redirect(url_for("dashboard"))
-
-
 
 # ============================================================
 # DETAILED PROGRESS REPORT
@@ -4182,15 +5649,24 @@ def progress_report(material_id):
             """
             SELECT
                 sm.material_id,
+
                 COALESCE(sm.original_filename, sm.filename)
                     AS material_name,
+
                 sm.uploaded_at,
 
-                COALESCE(mp.summary_completed, 0)
-                    AS summary_completed,
+                (
+                    SELECT COUNT(DISTINCT ss.summary_mode)
+                    FROM study_summaries ss
+                    WHERE ss.material_id = sm.material_id
+                      AND ss.summary_mode IN ('short', 'medium', 'long')
+                ) AS summary_count,
 
-                COALESCE(mp.questions_completed, 0)
-                    AS questions_completed,
+                (
+                    SELECT COUNT(*)
+                    FROM important_question_sets iqs
+                    WHERE iqs.material_id = sm.material_id
+                ) AS questions_count,
 
                 (
                     SELECT COUNT(*)
@@ -4220,11 +5696,8 @@ def progress_report(material_id):
 
             FROM study_materials sm
 
-            LEFT JOIN material_progress mp
-                ON sm.material_id = mp.material_id
-
             WHERE sm.material_id = %s
-            AND sm.user_id = %s
+              AND sm.user_id = %s
             """,
             (material_id, user_id)
         )
@@ -4232,6 +5705,7 @@ def progress_report(material_id):
         material = cursor.fetchone()
 
         if not material:
+
             cursor.close()
             connection.close()
 
@@ -4369,3 +5843,4 @@ if __name__ == "__main__":
     app.run(
         debug=True
     )
+    

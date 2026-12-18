@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -36,7 +35,7 @@
             font-size: 14px;
         }
 
-        /* TITLE AND BACK BUTTON */
+        /* TITLE ROW */
 
         .report-title-row {
             display: flex;
@@ -74,15 +73,16 @@
         /* PDF INFORMATION */
 
         .report-material-name {
-            background: white;
-            border: 1px solid #e8e8e8;
-            border-radius: 12px;
-            padding: 22px;
-            margin-bottom: 22px;
+            background: linear-gradient(135deg, #ffffff, #f3f8ff);
+            border: 1px solid #dce7f3;
+            border-radius: 13px;
+            padding: 23px;
+            margin-bottom: 25px;
         }
 
         .report-material-name h3 {
             font-size: 19px;
+            color: #123b78;
             margin: 0 0 8px;
             overflow-wrap: anywhere;
         }
@@ -97,52 +97,130 @@
 
         .report-section {
             background: white;
-            border: 1px solid #e8e8e8;
-            border-radius: 12px;
-            padding: 23px;
-            margin-bottom: 22px;
+            border: 1px solid #e5eaf0;
+            border-radius: 13px;
+            padding: 24px;
+            margin-bottom: 23px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
         }
 
         .report-section h3 {
             font-size: 18px;
-            margin: 0 0 18px;
+            margin: 0 0 20px;
             color: #123b78;
         }
 
-        /* FOUR STUDY FEATURE CARDS */
+        /* STUDY FEATURE GRID */
 
         .report-study-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 15px;
+            gap: 17px;
         }
 
         .report-study-card {
             min-width: 0;
-            padding: 18px;
+            padding: 21px;
             border: 1px solid #e1e9ef;
-            border-radius: 11px;
-            background: #f8fafc;
+            border-radius: 12px;
+            background: #f9fbfd;
+            transition: 0.2s ease;
+        }
+
+        .report-study-card:hover {
+            border-color: #b8cce3;
+            box-shadow: 0 5px 15px rgba(18, 59, 120, 0.07);
+            transform: translateY(-2px);
         }
 
         .report-study-card h4 {
-            margin: 0 0 9px;
+            margin: 0 0 12px;
             color: #123b78;
             font-size: 16px;
         }
 
         .report-study-card p {
-            margin: 0 0 15px;
+            margin: 13px 0 16px;
             color: #718096;
             font-size: 13px;
-            line-height: 1.5;
+            line-height: 1.6;
         }
+
+        /* STATUS */
+
+        .report-status {
+            display: inline-block;
+            margin-bottom: 10px;
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #e8f5ed;
+            color: #267343;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .report-status.pending {
+            background: #fff3df;
+            color: #996515;
+        }
+
+        /* PROGRESS BAR */
+
+        .report-progress-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0 8px;
+            font-size: 12px;
+            color: #718096;
+        }
+
+        .report-progress-info strong {
+            color: #123b78;
+            font-size: 12px;
+        }
+
+        .report-progress-track {
+            width: 100%;
+            height: 9px;
+            background: #e6edf4;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .report-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2463a5, #4c91d2);
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        .report-progress-fill.completed {
+            background: linear-gradient(90deg, #258653, #45b978);
+        }
+
+        /* QUESTION SET COUNT */
+
+        .question-set-count {
+            margin: 5px 0 8px;
+            color: #123b78;
+            font-size: 23px;
+            font-weight: 700;
+        }
+
+        .question-set-label {
+            color: #718096;
+            font-size: 12px;
+        }
+
+        /* BUTTONS */
 
         .report-study-button {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 9px 14px;
+            padding: 10px 15px;
             border: none;
             border-radius: 8px;
             background: #123b78;
@@ -156,22 +234,7 @@
 
         .report-study-button:hover {
             background: #0d2e60;
-        }
-
-        .report-status {
-            display: inline-block;
-            margin-bottom: 12px;
-            padding: 5px 10px;
-            border-radius: 20px;
-            background: #e8f5ed;
-            color: #267343;
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .report-status.pending {
-            background: #fff3df;
-            color: #996515;
+            transform: translateY(-1px);
         }
 
         /* QUIZ PERFORMANCE */
@@ -179,26 +242,27 @@
         .report-quiz-summary {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 15px;
-            margin-bottom: 22px;
+            gap: 16px;
+            margin-bottom: 25px;
         }
 
         .report-quiz-stat {
-            padding: 18px;
-            border-radius: 10px;
-            background: #f2f8fc;
+            padding: 21px;
+            border: 1px solid #e0eaf3;
+            border-radius: 11px;
+            background: #f3f8fc;
         }
 
         .report-quiz-stat span {
             display: block;
             color: #718096;
             font-size: 13px;
-            margin-bottom: 8px;
+            margin-bottom: 9px;
         }
 
         .report-quiz-stat strong {
             color: #123b78;
-            font-size: 23px;
+            font-size: 25px;
         }
 
         /* QUIZ HISTORY */
@@ -227,9 +291,14 @@
             background: #f2f6fa;
         }
 
+        .report-history-table tbody tr:hover {
+            background: #f8fbfe;
+        }
+
         .report-empty-history {
             color: #777;
             font-size: 14px;
+            padding: 10px 0;
         }
 
         /* MOBILE */
@@ -256,6 +325,10 @@
 
             .report-section {
                 padding: 17px;
+            }
+
+            .report-study-card {
+                padding: 18px;
             }
 
         }
@@ -286,7 +359,7 @@
             <h2>📊 Detailed Progress Report</h2>
 
             <a href="{{ back_url }}"
-                class="back-progress-button">
+               class="back-progress-button">
                 ← Back
             </a>
 
@@ -307,7 +380,7 @@
         </div>
 
 
-        <!-- ALL FOUR STUDY FEATURES -->
+        <!-- STUDY MATERIAL PROGRESS -->
 
         <div class="report-section">
 
@@ -321,29 +394,45 @@
 
                     <h4>📄 AI Summary</h4>
 
-                    {% if material.summary_completed %}
+                    {% if material.summary_count >= 3 %}
 
                         <span class="report-status">
-                            ✓ Completed
+                            All Summaries Generated
                         </span>
 
-                        <p>
-                            Your AI-generated summary is ready.
-                            Open it whenever you want to revise.
-                        </p>
+                    {% elif material.summary_count > 0 %}
+
+                        <span class="report-status">
+                            {{ material.summary_count }}/3 Generated
+                        </span>
 
                     {% else %}
 
                         <span class="report-status pending">
-                            Pending
+                            Not Generated Yet
                         </span>
 
-                        <p>
-                            You haven't generated the summary
-                            for this PDF yet.
-                        </p>
-
                     {% endif %}
+
+                    <div class="report-progress-info">
+                        <span>Summary Completion</span>
+                        <strong>
+                            {{ material.summary_count }}/3
+                        </strong>
+                    </div>
+
+                    <div class="report-progress-track">
+                        <div
+                            class="report-progress-fill {% if material.summary_count >= 3 %}completed{% endif %}"
+                            style="width: {{ (material.summary_count / 3 * 100)|round|int }}%;">
+                        </div>
+                    </div>
+
+                    <p>
+                        You have generated {{ material.summary_count }}
+                        out of 3 available summary modes:
+                        Short, Medium, and Long.
+                    </p>
 
                     <form
                         action="{{ url_for(
@@ -368,29 +457,46 @@
 
                     <h4>❓ Important Questions</h4>
 
-                    {% if material.questions_completed %}
+                    {% if material.questions_count > 0 %}
 
                         <span class="report-status">
-                            ✓ Completed
+                            {{ material.questions_count }} Question Sets Generated
                         </span>
 
-                        <p>
-                            Your important questions are ready
-                            for revision.
-                        </p>
+                        <div class="question-set-count">
+                            {{ material.questions_count }}
+                        </div>
+
+                        <div class="question-set-label">
+                            Total Question Sets
+                        </div>
 
                     {% else %}
 
                         <span class="report-status pending">
-                            Pending
+                            Not Generated Yet
                         </span>
 
-                        <p>
-                            You haven't generated important
-                            questions for this PDF yet.
-                        </p>
+                        <div class="question-set-count">
+                            0
+                        </div>
+
+                        <div class="question-set-label">
+                            Total Question Sets
+                        </div>
 
                     {% endif %}
+
+                    <p>
+                        {% if material.questions_count > 0 %}
+                            You have generated {{ material.questions_count }}
+                            question sets for this PDF. Open them to revise
+                            and practise your questions.
+                        {% else %}
+                            You haven't generated important questions
+                            for this PDF yet.
+                        {% endif %}
+                    </p>
 
                     <form
                         action="{{ url_for(
@@ -422,8 +528,9 @@
                         </span>
 
                         <p>
-                            Revisit your saved AI Tutor conversation
-                            for this study material.
+                            You have interacted with the AI Tutor
+                            {{ material.tutor_activity }} times for this PDF.
+                            Revisit your saved conversation to continue learning.
                         </p>
 
                     {% else %}
@@ -434,7 +541,7 @@
 
                         <p>
                             Start asking questions about this
-                            study material.
+                            study material to understand topics better.
                         </p>
 
                     {% endif %}
@@ -465,23 +572,26 @@
                     {% if material.quiz_attempts > 0 %}
 
                         <span class="report-status">
-                            {{ material.quiz_attempts }} Attempts
+                            {{ material.quiz_attempts }} Attempts Completed
                         </span>
 
                         <p>
-                            Continue practising with a new quiz
+                            You have attempted {{ material.quiz_attempts }}
+                            quiz{{ 'es' if material.quiz_attempts != 1 else '' }}
                             based on this study material.
+                            Keep practising to improve your understanding.
                         </p>
 
                     {% else %}
 
                         <span class="report-status pending">
-                            Not Attempted
+                            Not Attempted Yet
                         </span>
 
                         <p>
                             You haven't attempted a quiz for
                             this study material yet.
+                            Start a quiz to test your knowledge.
                         </p>
 
                     {% endif %}

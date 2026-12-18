@@ -465,7 +465,6 @@
 
         </div>
 
-
         <div class="study-feature-card quiz-feature">
 
             <div class="study-feature-icon">📝</div>
@@ -478,14 +477,14 @@
                     Test your knowledge with questions from your PDF.
                 </p>
 
-                <a href="{{ url_for('quiz') }}" class="study-feature-button">
+                <a href="{{ url_for('quiz', source='dashboard') }}"
+                class="study-feature-button">
                     Generate Quiz →
                 </a>
 
             </div>
 
         </div>
-
 
         <div class="study-feature-card questions-feature">
 
@@ -556,18 +555,14 @@
 
             <div class="progress-item">
                 <span class="progress-item-icon">📄</span>
-                <strong>
-                    {{ "Completed" if summary_completed else "Pending" }}
-                </strong>
+                <strong>{{ summary_count }}/3</strong>
                 <span>AI Summary</span>
             </div>
 
             <div class="progress-item">
                 <span class="progress-item-icon">❓</span>
-                <strong>
-                    {{ "Completed" if questions_completed else "Pending" }}
-                </strong>
-                <span>Important Questions</span>
+                <strong>{{ questions_count }}</strong>
+                <span>Question Sets Generated</span>
             </div>
 
         </div>
